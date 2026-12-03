@@ -1,0 +1,1 @@
+- [Video protection requirements](video-protection.md) — one-time remote event; VdoCipher DRM and a custom invisible ID unique to each viewer.
