@@ -46,9 +46,12 @@ export interface EventInput {
   visibleWatermark: boolean;
 }
 
-export type Event = EventInput & {
+export type Event = EventInput & ({
   id: string;
-};
+  /** @nullable */
+  videoId: string | null;
+  videoStatus: string;
+});
 
 export interface ViewerInput {
   /**
@@ -148,14 +151,18 @@ export interface UploadTicket {
   uploadURL: string;
 }
 
-export interface PreparationInput {
+export interface SharedVideoInput {
+  /** @minLength 1 */
   uploadId: string;
+}
+
+export interface SharedVideoSelection {
   /**
-     * @minItems 1
-     * @maxItems 4
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^[a-zA-Z0-9_-]+$
      */
-  viewerIds: string[];
-  sampleOnlyAcknowledged: true;
+  videoId: string;
 }
 
 export interface Viewing {

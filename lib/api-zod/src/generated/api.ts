@@ -31,7 +31,9 @@ export const GetScreenroomAdminResponse = zod.object({
   "status": zod.enum(['draft', 'open', 'closed']),
   "visibleWatermark": zod.boolean()
 }).and(zod.object({
-  "id": zod.string()
+  "id": zod.string(),
+  "videoId": zod.string().nullable(),
+  "videoStatus": zod.string()
 })),
   "viewers": zod.array(zod.object({
   "id": zod.string(),
@@ -98,7 +100,9 @@ export const UpdateScreenroomEventResponse = zod.object({
   "status": zod.enum(['draft', 'open', 'closed']),
   "visibleWatermark": zod.boolean()
 }).and(zod.object({
-  "id": zod.string()
+  "id": zod.string(),
+  "videoId": zod.string().nullable(),
+  "videoStatus": zod.string()
 }))
 
 
@@ -180,17 +184,44 @@ export const RequestScreenroomUploadResponse = zod.object({
 })
 
 
-export const prepareScreenroomCopiesBodyViewerIdsMax = 4;
+export const selectScreenroomVideoBodyVideoIdMax = 200;
 
 
+export const selectScreenroomVideoBodyVideoIdRegExp = new RegExp('^[a-zA-Z0-9_-]+$');
 
-export const PrepareScreenroomCopiesBody = zod.object({
-  "uploadId": zod.string(),
-  "viewerIds": zod.array(zod.string()).min(1).max(prepareScreenroomCopiesBodyViewerIdsMax),
-  "sampleOnlyAcknowledged": zod.literal(true)
+
+export const SelectScreenroomVideoBody = zod.object({
+  "videoId": zod.string().min(1).max(selectScreenroomVideoBodyVideoIdMax).regex(selectScreenroomVideoBodyVideoIdRegExp)
 })
 
-export const PrepareScreenroomCopiesResponse = zod.object({
+export const selectScreenroomVideoResponseOneTitleMax = 100;
+
+export const selectScreenroomVideoResponseOneDescriptionMax = 1000;
+
+
+
+export const SelectScreenroomVideoResponse = zod.object({
+  "title": zod.string().min(1).max(selectScreenroomVideoResponseOneTitleMax),
+  "description": zod.string().max(selectScreenroomVideoResponseOneDescriptionMax),
+  "startsAt": zod.coerce.date().nullable(),
+  "endsAt": zod.coerce.date().nullable(),
+  "status": zod.enum(['draft', 'open', 'closed']),
+  "visibleWatermark": zod.boolean()
+}).and(zod.object({
+  "id": zod.string(),
+  "videoId": zod.string().nullable(),
+  "videoStatus": zod.string()
+}))
+
+
+
+
+
+export const UploadScreenroomVideoBody = zod.object({
+  "uploadId": zod.string().min(1)
+})
+
+export const UploadScreenroomVideoResponse = zod.object({
   "id": zod.string(),
   "status": zod.enum(['queued', 'processing', 'completed', 'failed']),
   "completed": zod.int(),

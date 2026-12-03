@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useCreateScreenroomViewer, useUpdateScreenroomViewer, useDeleteScreenroomViewer, type Viewer } from "@workspace/api-client-react";
 import { Plus, Link2, Trash2, Check } from "lucide-react";
 import { PageHead } from "@/components/admin-shell";
-import { Panel, Pill, Empty, ErrorState } from "@/components/brand";
+import { Panel, Empty, ErrorState } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,7 +33,7 @@ function AddViewer({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bo
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Add a guest</DialogTitle>
-          <DialogDescription>They will sign up or sign in with this exact email, verify it, and land in the lobby. Nothing is emailed automatically.</DialogDescription>
+          <DialogDescription>They will sign up or sign in with this exact email, verify it, and press Play. Nothing is emailed automatically.</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (valid) submit(); }}>
           <div className="space-y-1.5"><Label htmlFor="vn">Name</Label><Input id="vn" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} data-testid="input-viewer-name" /></div>
@@ -56,7 +56,6 @@ function Row({ v, onDelete }: { v: Viewer; onDelete: () => void }) {
         <p className="text-xs text-muted-foreground">{v.email}</p>
       </td>
       <td className="px-3 font-mono text-xs text-muted-foreground">{v.watermarkId}</td>
-      <td className="px-3">{v.videoId ? <Pill tone="wine">{v.videoStatus}</Pill> : <Pill>no copy</Pill>}</td>
       <td className="px-3 text-sm">{v.views}<span className="block text-xs text-muted-foreground">{ago(v.lastViewedAt)}</span></td>
       <td className="px-3">
         <Switch checked={v.active} disabled={update.isPending} data-testid={`switch-active-${v.id}`}
@@ -88,7 +87,7 @@ export default function AdminViewers() {
 
   return (
     <>
-      <PageHead kicker="Guest list" title="Viewers" sub="Each guest uses the same lobby link with their own account. Access matches on verified email."
+      <PageHead kicker="Guest list" title="Viewers" sub="Each guest uses the same link with their own account. Access matches on verified email."
         action={<Button onClick={() => setAdding(true)} disabled={full || isLoading} data-testid="button-add-viewer"><Plus className="mr-1 h-4 w-4" />Add guest</Button>} />
       <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-card-border bg-card px-5 py-3">
         <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Lobby link</span>
@@ -102,9 +101,9 @@ export default function AdminViewers() {
         {isLoading ? <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div> :
           viewers.length === 0 ? <Empty title="An empty house." body="Add the first guest by name and email. They will need to create an account with that same address." action={<Button onClick={() => setAdding(true)} data-testid="button-add-first-viewer">Add guest</Button>} /> : (
             <div className="-m-5 overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full min-w-[600px] text-left text-sm">
                 <thead><tr className="border-b border-border font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                  <th className="py-2.5 pl-5 pr-3 font-normal">Guest</th><th className="px-3 font-normal">Mark ID</th><th className="px-3 font-normal">Copy</th><th className="px-3 font-normal">Authorizations</th><th className="px-3 font-normal">Access</th><th className="pr-5" />
+                  <th className="py-2.5 pl-5 pr-3 font-normal">Guest</th><th className="px-3 font-normal">Viewer ID</th><th className="px-3 font-normal">Authorizations</th><th className="px-3 font-normal">Access</th><th className="pr-5" />
                 </tr></thead>
                 <tbody>{viewers.map((v) => <Row key={v.id} v={v} onDelete={() => setTarget(v)} />)}</tbody>
               </table>
@@ -116,7 +115,7 @@ export default function AdminViewers() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="font-display text-2xl">Remove {target?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>Their access is removed and new playback authorization is blocked. Their prepared video stays on the provider and still counts toward the trial limit. Their name-to-watermark mapping is retained for later sample comparisons. A session already playing may not stop instantly.</AlertDialogDescription>
+            <AlertDialogDescription>This removes their access. The shared video is retained. Provider-issued licenses may persist briefly, so a session already playing may not stop instantly.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel data-testid="button-cancel-delete">Keep</AlertDialogCancel>

@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useCheckScreenroomProvider, useRequestScreenroomUpload, usePrepareScreenroomCopies, type UploadInputContentType } from "@workspace/api-client-react";
+import { useCheckScreenroomProvider, useRequestScreenroomUpload, useUploadScreenroomVideo, useSelectScreenroomVideo, type UploadInputContentType } from "@workspace/api-client-react";
 import { RefreshCw, UploadCloud, AlertTriangle } from "lucide-react";
 import { PageHead } from "@/components/admin-shell";
 import { Panel, Pill, Empty, ErrorState } from "@/components/brand";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
@@ -12,29 +12,28 @@ import { useDashboard, useRefreshDashboard } from "@/lib/use-dashboard";
 import { ago, errMsg, fileProblem, mb, putFile } from "@/lib/screen";
 import { cn } from "@/lib/utils";
 
+const ID_RE = /^[a-zA-Z0-9_-]{1,200}$/;
+
 export default function AdminVideos() {
   const { data, isLoading, error, refetch } = useDashboard();
   const check = useCheckScreenroomProvider();
   const request = useRequestScreenroomUpload();
-  const prepare = usePrepareScreenroomCopies();
+  const upload = useUploadScreenroomVideo();
+  const select = useSelectScreenroomVideo();
   const refresh = useRefreshDashboard();
   const { toast } = useToast();
   const [file, setFile] = useState<File | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [ack, setAck] = useState(false);
-  const [phase, setPhase] = useState<"idle" | "ticket" | "upload" | "prepare">("idle");
+  const [videoId, setVideoId] = useState("");
+  const [phase, setPhase] = useState<"idle" | "ticket" | "upload" | "queue">("idle");
 
   if (error) return <ErrorState message={errMsg(error)} onRetry={() => refetch()} />;
   if (isLoading || !data) return <div className="space-y-4"><Skeleton className="h-10 w-64" /><Skeleton className="h-40" /><Skeleton className="h-72" /></div>;
 
-  const { provider, viewers, jobs, trialCopyLimit } = data;
-  const remaining = Math.max(0, trialCopyLimit - provider.videoCount);
-  const eligible = viewers.filter((v) => !v.videoId);
+  const { provider, jobs, trialCopyLimit, event } = data;
   const problem = fileProblem(file);
-  const busy = phase !== "idle";
-  const canGo = file && !problem && picked.length > 0 && picked.length <= remaining && ack && !busy;
-
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= remaining ? p : [...p, id]));
+  const busy = phase !== "idle" || select.isPending;
+  const full = provider.videoCount >= trialCopyLimit;
+  const idOk = ID_RE.test(videoId.trim());
 
   const run = async () => {
     if (!file) return;
@@ -43,86 +42,76 @@ export default function AdminVideos() {
       const ticket = await request.mutateAsync({ data: { name: file.name, size: file.size, contentType: file.type as UploadInputContentType } });
       setPhase("upload");
       await putFile(ticket.uploadURL, file);
-      setPhase("prepare");
-      await prepare.mutateAsync({ data: { uploadId: ticket.id, viewerIds: picked, sampleOnlyAcknowledged: true } });
-      toast({ title: "Preparation started", description: `${picked.length} personalized ${picked.length === 1 ? "copy" : "copies"} queued.` });
-      setFile(null); setPicked([]); setAck(false);
-      refresh();
+      setPhase("queue");
+      await upload.mutateAsync({ data: { uploadId: ticket.id } });
+      toast({ title: "Upload queued", description: "The event is closed to draft until you reopen it." });
+      setFile(null);
     } catch (e) {
-      toast({ title: "Preparation failed", description: errMsg(e), variant: "destructive" });
+      toast({ title: "Upload failed", description: errMsg(e), variant: "destructive" });
     } finally {
       setPhase("idle");
+      refresh();
     }
   };
 
+  const choose = () =>
+    select.mutate({ data: { videoId: videoId.trim() } }, {
+      onSuccess: () => { setVideoId(""); refresh(); toast({ title: "Video selected", description: "The event is now draft. Reopen it when ready." }); },
+      onError: (e) => { refresh(); toast({ title: "Could not select video", description: errMsg(e), variant: "destructive" }); },
+    });
+
   return (
     <>
-      <PageHead kicker="Projection booth" title="Personalized copies" sub="Upload one source; Screenroom prepares a separately marked copy for each selected guest." />
+      <PageHead kicker="Video" title="Shared video" sub="One video for all guests. Each guest sees their own viewer ID on it." />
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+        <Panel kicker="Current" title={event.videoId ? "Video set" : "No video yet"}>
+          {event.videoId ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <code className="font-mono text-sm" data-testid="text-video-id">{event.videoId}</code>
+              <Pill tone={event.videoStatus === "ready" ? "wine" : "muted"} testId="status-video">{event.videoStatus}</Pill>
+            </div>
+          ) : <p className="text-sm text-muted-foreground">Upload a file or enter an existing provider video ID below.</p>}
+        </Panel>
         <Panel kicker="Provider" title={provider.connected ? "Connected" : "Not connected"}
           action={<Button variant="outline" size="sm" disabled={check.isPending} data-testid="button-check-provider"
             onClick={() => check.mutate(undefined, { onSuccess: (s) => { refresh(); toast({ title: "Provider synced", description: s.message }); }, onError: (e) => toast({ title: "Sync failed", description: errMsg(e), variant: "destructive" }) })}>
-            <RefreshCw className={cn("mr-1 h-3.5 w-3.5", check.isPending && "animate-spin")} />Live sync</Button>}>
+            <RefreshCw className={cn("mr-1 h-3.5 w-3.5", check.isPending && "animate-spin")} />Sync</Button>}>
           <p className="text-sm text-muted-foreground" data-testid="text-provider-message">{provider.message}</p>
-          <p className="mt-2 text-xs text-muted-foreground">Sync asks the provider directly and updates each copy's readiness.</p>
-        </Panel>
-        <Panel kicker="Trial protection" title={`${provider.videoCount} of ${trialCopyLimit} copies used`}>
-          <div className="flex gap-1.5">
-            {Array.from({ length: trialCopyLimit }).map((_, i) => (
-              <div key={i} className={cn("h-10 flex-1 rounded-sm border", i < provider.videoCount ? "border-primary bg-primary" : i < provider.videoCount + picked.length ? "border-primary bg-primary/30" : "border-border bg-muted")} />
-            ))}
-          </div>
-          <p className="mt-3 text-sm" data-testid="text-remaining-capacity">{remaining} {remaining === 1 ? "copy" : "copies"} remaining. Up to 10 guests can be listed, but this build limits the provider account to {trialCopyLimit} total videos at once, including existing videos and copies of removed guests.</p>
+          <p className="mt-2 text-sm" data-testid="text-provider-count">{provider.videoCount} of {trialCopyLimit} provider video slots used.</p>
         </Panel>
       </div>
 
-      <Panel kicker="New preparation" title="Upload and assign" className="mb-6">
-        <div className="mb-5 flex gap-3 rounded-md border border-[hsl(38_50%_70%)] bg-accent/40 p-4 text-sm">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-accent-foreground" />
-          <p>Use a harmless sample until you have verified playback and the watermark on every guest's device. Do not upload sensitive footage yet. The hidden mark is experimental and screen recording cannot be prevented.</p>
-        </div>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div>
-            <label className={cn("flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed px-6 py-10 text-center transition-colors", file ? "border-primary/50 bg-primary/5" : "border-border hover:border-primary/40")}>
-              <UploadCloud className="h-6 w-6 text-primary" />
-              <span className="mt-2 text-sm font-medium">{file ? file.name : "Choose a video file"}</span>
-              <span className="text-xs text-muted-foreground">{file ? mb(file.size) : "MP4, WebM or MOV, up to 100 MB"}</span>
-              <input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" className="sr-only" disabled={busy} onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="input-video-file" />
-            </label>
-            {problem && <p className="mt-2 text-xs text-destructive">{problem}</p>}
-          </div>
-          <div>
-            <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Guests without a copy &middot; pick up to {remaining}</p>
-            {eligible.length === 0 ? <p className="text-sm text-muted-foreground">Every listed guest already has a copy, or no guests have been added.</p> : (
-              <ul className="space-y-1.5">
-                {eligible.map((v) => {
-                  const on = picked.includes(v.id);
-                  const locked = !on && picked.length >= remaining;
-                  return (
-                    <li key={v.id}>
-                      <label className={cn("flex items-center gap-3 rounded-md border px-3 py-2 text-sm transition-colors", on ? "border-primary bg-primary/5" : "border-border", locked ? "opacity-45" : "cursor-pointer")}>
-                        <Checkbox checked={on} disabled={locked || busy} onCheckedChange={() => toggle(v.id)} data-testid={`checkbox-viewer-${v.id}`} />
-                        <span className="flex-1">{v.name}</span><span className="text-xs text-muted-foreground">{v.email}</span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        </div>
-        <label className="mt-6 flex items-start gap-3 text-sm">
-          <Checkbox checked={ack} onCheckedChange={(c) => setAck(c === true)} data-testid="checkbox-sample-ack" className="mt-0.5" />
-          <span>This file is a harmless sample. I will not upload sensitive footage until playback and marking are verified.</span>
-        </label>
-        <Button className="mt-5" disabled={!canGo} onClick={run} data-testid="button-prepare">
-          {phase === "ticket" ? "Requesting upload" : phase === "upload" ? "Uploading file" : phase === "prepare" ? "Queuing copies" : `Prepare ${picked.length || ""} ${picked.length === 1 ? "copy" : "copies"}`}
-        </Button>
-      </Panel>
+      <div className="mb-6 flex gap-3 rounded-md border border-[hsl(38_50%_70%)] bg-accent/40 p-4 text-sm">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-accent-foreground" />
+        <p>Replacing the video closes the event to draft. Old provider videos are kept, not deleted, and still use a slot.</p>
+      </div>
 
-      <Panel kicker="Jobs" title="Preparation progress">
-        {jobs.length === 0 ? <Empty title="Nothing in the booth." body="Prepared copies will show their progress here, refreshed every few seconds." /> : (
+      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+        <Panel kicker="Option 1" title="Upload a file">
+          <label className={cn("flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed px-6 py-8 text-center transition-colors", file ? "border-primary/50 bg-primary/5" : "border-border hover:border-primary/40")}>
+            <UploadCloud className="h-6 w-6 text-primary" />
+            <span className="mt-2 text-sm font-medium">{file ? file.name : "Choose a video file"}</span>
+            <span className="text-xs text-muted-foreground">{file ? mb(file.size) : "MP4, WebM or MOV, up to 100 MB, under 5 min, up to 1080p"}</span>
+            <input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" className="sr-only" disabled={busy} onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="input-video-file" />
+          </label>
+          {problem && <p className="mt-2 text-xs text-destructive">{problem}</p>}
+          {full && <p className="mt-2 text-xs text-destructive">All provider video slots are used.</p>}
+          <Button className="mt-4" disabled={!file || !!problem || busy || full} onClick={run} data-testid="button-upload-video">
+            {phase === "ticket" ? "Requesting upload" : phase === "upload" ? "Uploading file" : phase === "queue" ? "Queuing" : "Upload"}
+          </Button>
+        </Panel>
+        <Panel kicker="Option 2" title="Use an existing video">
+          <form onSubmit={(e) => { e.preventDefault(); if (idOk && !busy) choose(); }}>
+            <Input value={videoId} maxLength={200} onChange={(e) => setVideoId(e.target.value)} placeholder="VdoCipher video ID" className="font-mono" data-testid="input-video-id" />
+            {videoId && !idOk && <p className="mt-2 text-xs text-destructive">Letters, numbers, dashes and underscores only.</p>}
+            <Button type="submit" className="mt-4" disabled={!idOk || busy} data-testid="button-select-video">{select.isPending ? "Selecting" : "Use this video"}</Button>
+          </form>
+        </Panel>
+      </div>
+
+      <Panel kicker="Jobs" title="Upload progress">
+        {jobs.length === 0 ? <Empty title="No jobs yet." body="Uploads show progress here, refreshed every few seconds." /> : (
           <ul className="divide-y divide-border">
             {jobs.map((j) => (
               <li key={j.id} className="py-3" data-testid={`row-job-${j.id}`}>

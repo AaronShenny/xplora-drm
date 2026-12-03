@@ -6,7 +6,6 @@ import { PageHead } from "@/components/admin-shell";
 import { Panel, Pill, ErrorState } from "@/components/brand";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,7 +22,6 @@ function EventForm({ event }: { event: Event }) {
   const [startsAt, setStartsAt] = useState(toLocalInput(event.startsAt));
   const [endsAt, setEndsAt] = useState(toLocalInput(event.endsAt));
   const [status, setStatus] = useState(event.status);
-  const [visibleWatermark, setVW] = useState(event.visibleWatermark);
   const init = useRef(event.id);
   useEffect(() => {
     if (init.current !== event.id) init.current = event.id;
@@ -35,7 +33,7 @@ function EventForm({ event }: { event: Event }) {
 
   const save = () =>
     update.mutate(
-      { data: { title: title.trim(), description, startsAt: fromLocalInput(startsAt), endsAt: fromLocalInput(endsAt), status, visibleWatermark } },
+      { data: { title: title.trim(), description, startsAt: fromLocalInput(startsAt), endsAt: fromLocalInput(endsAt), status, visibleWatermark: true } },
       { onSuccess: () => { refresh(); toast({ title: "Event saved" }); }, onError: (e) => toast({ title: "Could not save", description: errMsg(e), variant: "destructive" }) },
     );
 
@@ -71,13 +69,7 @@ function EventForm({ event }: { event: Event }) {
         </div>
         <p className="text-xs text-muted-foreground">Draft and closed both block new playback. Open allows it within the window above, if set.</p>
       </div>
-      <label className="flex items-start justify-between gap-4 rounded-md border border-border p-4">
-        <span>
-          <span className="block text-sm font-medium">Visible watermark</span>
-          <span className="block text-xs text-muted-foreground">Overlay the guest's identity on their player. Deters casual sharing; does not stop recording.</span>
-        </span>
-        <Switch checked={visibleWatermark} onCheckedChange={setVW} data-testid="switch-visible-watermark" />
-      </label>
+      <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">Each guest sees their own viewer ID on the video. This is always on.</p>
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={!!bad || update.isPending} data-testid="button-save-event">
           <Save className="mr-1.5 h-4 w-4" />{update.isPending ? "Saving" : "Save event"}
@@ -94,18 +86,17 @@ export default function AdminOverview() {
   if (isLoading || !data)
     return <div className="space-y-4"><Skeleton className="h-10 w-72" /><div className="grid gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div><Skeleton className="h-96" /></div>;
 
-  const { event, viewers, provider, trialCopyLimit, activity, watermarkStatus } = data;
-  const prepared = viewers.filter((v) => v.videoId).length;
+  const { event, viewers, provider, trialCopyLimit, activity } = data;
   const stats = [
     { k: "Guests", v: viewers.length, s: `${viewers.filter((v) => v.active).length} active` },
-    { k: "Copies on provider", v: `${provider.videoCount}/${trialCopyLimit}`, s: `${Math.max(0, trialCopyLimit - provider.videoCount)} remaining in trial` },
-    { k: "Assigned copies", v: prepared, s: `${viewers.length - prepared} guests without a copy` },
+    { k: "Shared video", v: event.videoId ? event.videoStatus : "none", s: event.videoId ?? "not selected" },
+    { k: "Provider videos", v: `${provider.videoCount}/${trialCopyLimit}`, s: "video slots on account" },
     { k: "Authorizations", v: viewers.reduce((a, v) => a + v.views, 0), s: "not confirmed views" },
   ];
 
   return (
     <>
-      <PageHead kicker="Organizer booth" title={event.title} sub="Set the showing, then seat your guests." action={<Pill tone={event.status === "open" ? "wine" : "muted"} testId="status-event">{event.status}</Pill>} />
+      <PageHead kicker="Organizer booth" title={event.title} sub="Viewing window and status." action={<Pill tone={event.status === "open" ? "wine" : "muted"} testId="status-event">{event.status}</Pill>} />
       <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-card-border bg-border md:grid-cols-4">
         {stats.map((s) => (
           <div key={s.k} className="bg-card p-4">
@@ -121,11 +112,7 @@ export default function AdminOverview() {
           <Panel kicker="Video provider" title={provider.connected ? "Connected" : provider.configured ? "Configured, not reachable" : "Not configured"}>
             <p className="text-sm text-muted-foreground">{provider.message}</p>
             <p className="mt-3 text-xs text-muted-foreground">Provider trial excludes FairPlay, so some Apple devices and browsers may not play. Test on each guest's likely device.</p>
-            <Link href="/admin/videos" className="mt-3 inline-flex items-center gap-1 text-sm text-primary" data-testid="link-manage-copies">Manage copies <ArrowUpRight className="h-3.5 w-3.5" /></Link>
-          </Panel>
-          <Panel kicker="Hidden watermark" title="Experimental">
-            <p className="text-sm" data-testid="text-watermark-status">{watermarkStatus}</p>
-            <p className="mt-2 text-xs text-muted-foreground">A spatial signal embedded during preprocessing. Not proven forensic protection.</p>
+            <Link href="/admin/videos" className="mt-3 inline-flex items-center gap-1 text-sm text-primary" data-testid="link-manage-video">Manage video <ArrowUpRight className="h-3.5 w-3.5" /></Link>
           </Panel>
           <Panel kicker="Recent" title="Activity" action={<Link href="/admin/activity" className="text-xs text-primary" data-testid="link-all-activity">All</Link>}>
             {activity.length === 0 ? <p className="text-sm text-muted-foreground">Nothing recorded yet.</p> : (

@@ -4,9 +4,7 @@ import { Show } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGetScreenroomViewing, getGetScreenroomViewingQueryKey, useStartScreenroomPlayback, useHeartbeatScreenroomPlayback, type Playback } from "@workspace/api-client-react";
 import { Play, Lock, X } from "lucide-react";
-import { Wordmark } from "@/components/brand";
 import { SignOutButton } from "@/components/admin-shell";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errMsg } from "@/lib/screen";
 
@@ -36,8 +34,8 @@ function Player({ pb, onEnd }: { pb: Playback; onEnd: (reason: string) => void }
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[hsl(345_40%_5%)]">
       <div className="flex items-center justify-between px-5 py-3 text-[hsl(38_40%_85%)]">
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em]">Now showing &middot; session {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}</span>
-        <button onClick={() => onEnd("You left the screening.")} className="inline-flex items-center gap-1 text-sm opacity-70 hover:opacity-100" data-testid="button-leave"><X className="h-4 w-4" />Leave</button>
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em]">Session {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}</span>
+        <button onClick={() => onEnd("Playback stopped.")} className="inline-flex items-center gap-1 text-sm opacity-70 hover:opacity-100" data-testid="button-leave"><X className="h-4 w-4" />Leave</button>
       </div>
       <div className="flex flex-1 items-center justify-center px-2 pb-4">
         <div className="aspect-video w-full max-w-[min(100%,calc((100dvh-80px)*16/9))]">
@@ -52,7 +50,6 @@ function Lobby() {
   const qc = useQueryClient();
   const { data, isLoading, error, refetch } = useGetScreenroomViewing({ query: { queryKey: getGetScreenroomViewingQueryKey(), refetchInterval: 10000 } });
   const start = useStartScreenroomPlayback();
-  const [consent, setConsent] = useState(false);
   const [pb, setPb] = useState<Playback | null>(null);
   const [blocked, setBlocked] = useState<string | null>(null);
 
@@ -65,47 +62,37 @@ function Lobby() {
   if (pb) return <Player pb={pb} onEnd={end} />;
 
   return (
-    <div className="relative min-h-[100dvh] bg-sidebar text-sidebar-foreground">
-      <div className="beam pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_top,hsl(38_62%_72%/.18),transparent_60%)]" />
-      <header className="relative mx-auto flex max-w-4xl items-center justify-between px-6 py-6">
-        <Wordmark light href="/view" />
+    <div className="flex min-h-[100dvh] flex-col bg-sidebar text-sidebar-foreground">
+      <header className="flex items-center justify-between px-5 py-4">
+        <span className="truncate text-sm text-sidebar-foreground/70" data-testid="text-event-title">{data?.title ?? ""}</span>
         <SignOutButton className="text-sidebar-foreground/60 hover:text-sidebar-foreground" />
       </header>
-      <main className="relative mx-auto max-w-2xl px-6 pb-20 pt-10">
+      <main className="flex flex-1 items-center justify-center px-6 pb-16">
         {isLoading ? (
-          <div className="space-y-4"><Skeleton className="h-4 w-32 bg-sidebar-accent" /><Skeleton className="h-14 w-3/4 bg-sidebar-accent" /><Skeleton className="h-24 bg-sidebar-accent" /></div>
+          <Skeleton className="h-16 w-16 rounded-full bg-sidebar-accent" />
         ) : error || !data ? (
           <div className="text-center">
-            <p className="font-display text-3xl">The lobby is unreachable.</p>
-            <p className="mt-2 text-sm text-sidebar-foreground/60">{errMsg(error)}</p>
+            <p className="text-lg">Could not load.</p>
+            <p className="mt-1 text-sm text-sidebar-foreground/60">{errMsg(error)}</p>
             <button className="mt-4 text-sidebar-primary underline" onClick={() => refetch()} data-testid="button-retry-viewing">Try again</button>
           </div>
+        ) : data.canWatch ? (
+          <div className="flex flex-col items-center text-center">
+            {blocked && <p className="mb-6 max-w-sm rounded-md border border-destructive/40 bg-destructive/15 px-4 py-2 text-sm" data-testid="text-blocked-reason">{blocked}</p>}
+            <button disabled={start.isPending} data-testid="button-start-playback" aria-label="Play"
+              onClick={() => { setBlocked(null); start.mutate({ data: { consent: true } }, { onSuccess: setPb, onError: (e) => setBlocked(errMsg(e, "Playback could not be started.")) }); }}
+              className="grid h-24 w-24 place-items-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground transition-transform hover:scale-105 disabled:opacity-50">
+              <Play className="ml-1 h-9 w-9 fill-current" />
+            </button>
+            <p className="mt-4 font-medium">{start.isPending ? "Starting" : "Play"}</p>
+            <p className="mt-6 max-w-xs text-xs text-sidebar-foreground/55" data-testid="text-play-notice">Do not record or share. Your viewer ID appears on the video.</p>
+          </div>
         ) : (
-          <div className="rise">
-            <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-sidebar-primary">Good evening, {data.viewerName || "guest"}</p>
-            <h1 className="mt-3 font-display text-5xl leading-[1] md:text-6xl" data-testid="text-event-title">{data.title}</h1>
-            {data.description && <p className="mt-5 text-sidebar-foreground/75">{data.description}</p>}
-            <div className="perf my-8 h-3 bg-[hsl(345_45%_9%)]" />
-            {blocked && <p className="mb-5 rounded-md border border-destructive/40 bg-destructive/15 px-4 py-3 text-sm" data-testid="text-blocked-reason">{blocked}</p>}
-            <p className="text-sm text-sidebar-foreground/80" data-testid="text-viewing-message">{data.message}</p>
-            {data.canWatch ? (
-              <div className="mt-6 space-y-5">
-                <label className="flex items-start gap-3 text-sm text-sidebar-foreground/80">
-                  <Checkbox checked={consent} onCheckedChange={(c) => setConsent(c === true)} className="mt-0.5 border-sidebar-primary data-[state=checked]:bg-sidebar-primary data-[state=checked]:text-sidebar-primary-foreground" data-testid="checkbox-consent" />
-                  <span>I will watch alone and not record or share this screening. I understand my copy carries marks tied to my name and that my session is logged.</span>
-                </label>
-                <button disabled={!consent || start.isPending} data-testid="button-start-playback"
-                  onClick={() => { setBlocked(null); start.mutate({ data: { consent: true } }, { onSuccess: setPb, onError: (e) => setBlocked(errMsg(e, "Playback could not be authorized.")) }); }}
-                  className="group inline-flex items-center gap-3 rounded-full bg-sidebar-primary px-7 py-3.5 font-semibold text-sidebar-primary-foreground transition-all hover:gap-4 disabled:opacity-40">
-                  <Play className="h-4 w-4 fill-current" />{start.isPending ? "Dimming the lights" : "Take your seat"}
-                </button>
-                <p className="text-xs text-sidebar-foreground/50">One live session per guest. Some Apple devices may not be supported.</p>
-              </div>
-            ) : (
-              <div className="mt-6 flex items-center gap-3 rounded-md border border-sidebar-border px-4 py-3 text-sm text-sidebar-foreground/70">
-                <Lock className="h-4 w-4 text-sidebar-primary" />The doors are not open to this account right now. This page checks again every few seconds.
-              </div>
-            )}
+          <div className="flex max-w-sm flex-col items-center text-center">
+            <Lock className="h-6 w-6 text-sidebar-primary" />
+            {blocked && <p className="mt-4 text-sm" data-testid="text-blocked-reason">{blocked}</p>}
+            <p className="mt-4 text-sm text-sidebar-foreground/80" data-testid="text-viewing-message">{data.message}</p>
+            <p className="mt-2 text-xs text-sidebar-foreground/50">This page checks again automatically.</p>
           </div>
         )}
       </main>

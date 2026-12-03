@@ -1,18 +1,18 @@
 import { Router, type IRouter } from "express";
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
-import { db, pool, screeningEvents, screeningJobs, screeningUploads, screeningViewers, screeningLeases, screeningMarks } from "@workspace/db";
+import { db, screeningEvents, screeningJobs, screeningUploads, screeningViewers, screeningLeases, screeningMarks } from "@workspace/db";
 import {
   GetScreenroomAdminResponse, UpdateScreenroomEventBody, UpdateScreenroomEventResponse,
   CreateScreenroomViewerBody, CreateScreenroomViewerResponse, UpdateScreenroomViewerBody,
   UpdateScreenroomViewerResponse, RequestScreenroomUploadBody, RequestScreenroomUploadResponse,
-  PrepareScreenroomCopiesBody, PrepareScreenroomCopiesResponse, CheckScreenroomProviderResponse,
+  CheckScreenroomProviderResponse,
   UpdateScreenroomViewerParams, DeleteScreenroomViewerParams,
 } from "@workspace/api-zod";
 import { identityOf, screenroomAdmin } from "../middlewares/screenroom-auth";
-import { audit, dashboardData, recoverInterruptedJobs } from "../lib/screenroom-store";
+import { audit, dashboardData, getEvent } from "../lib/screenroom-store";
 import { providerStatus, refreshProvider } from "../lib/vdocipher";
-import { prepareCopies, storage, removeUpload } from "../lib/screenroom-media";
+import { storage, removeUpload } from "../lib/screenroom-media";
 
 const router: IRouter = Router();
 router.use(["/admin", "/event", "/viewers", "/provider", "/uploads", "/prepare"], screenroomAdmin);
@@ -21,7 +21,7 @@ router.get("/admin", async (_req, res): Promise<void> => {
   const data = await dashboardData();
   res.json(GetScreenroomAdminResponse.parse(normalized({
     ...data, provider: providerStatus, trialCopyLimit: 4,
-    watermarkStatus: "Experimental — reference-assisted extraction only. Not validated against VdoCipher transcoding, screen recordings, cropping or collusion. Use harmless samples only.",
+    watermarkStatus: "One shared DRM video with a different visible name and viewer ID for each authorized viewer. Hidden watermarking is not used.",
   })));
 });
 router.patch("/event", async (req, res): Promise<void> => {
@@ -29,15 +29,22 @@ router.patch("/event", async (req, res): Promise<void> => {
   const startsAt = input.startsAt ? new Date(input.startsAt) : null;
   const endsAt = input.endsAt ? new Date(input.endsAt) : null;
   if ((startsAt && endsAt && startsAt >= endsAt) || (input.status === "open" && (!endsAt || endsAt.getTime() <= Date.now()))) {
-    res.status(400).json({ error: "Set a future closing time and a valid viewing window before opening sample access." }); return;
+    res.status(400).json({ error: "Set a future closing time and a valid viewing window before opening access." }); return;
   }
   if (input.status === "open") {
-    const ready = await db.select().from(screeningViewers).where(and(eq(screeningViewers.active, true), eq(screeningViewers.videoStatus, "ready"))).limit(1);
-    if (!ready.length) { res.status(409).json({ error: "Prepare at least one sample copy and confirm VdoCipher reports it ready before opening access." }); return; }
+    const shared = await getEvent();
+    if (!shared.videoId || shared.videoStatus !== "ready") {
+      res.status(409).json({ error: "Upload or select the shared video, then sync VdoCipher until it reports ready before opening access." }); return;
+    }
   }
-  const [event] = await db.update(screeningEvents).set({ ...input, startsAt, endsAt }).where(eq(screeningEvents.id, "event")).returning();
+  const [event] = await db.update(screeningEvents).set({ ...input, visibleWatermark: true, startsAt, endsAt }).where(
+    input.status === "open"
+      ? and(eq(screeningEvents.id, "event"), eq(screeningEvents.videoStatus, "ready"))
+      : eq(screeningEvents.id, "event"),
+  ).returning();
+  if (!event) { res.status(409).json({ error: "The video changed while saving. Refresh and try again." }); return; }
   if (input.status !== "open") await db.delete(screeningLeases);
-  await audit(`Screening settings updated. Sample access is ${input.status}.`);
+  await audit(`Screening settings updated. Access is ${input.status}.`);
   res.json(UpdateScreenroomEventResponse.parse(normalized(event)));
 });
 router.post("/viewers", async (req, res): Promise<void> => {
@@ -77,7 +84,7 @@ router.delete("/viewers/:id", async (req, res): Promise<void> => {
   const [viewer] = await db.delete(screeningViewers).where(eq(screeningViewers.id, id)).returning();
   if (!viewer) { res.status(404).json({ error: "Viewer not found." }); return; }
   await db.delete(screeningLeases).where(eq(screeningLeases.viewerId, id));
-  await audit(`Removed ${viewer.name}'s access. ${viewer.videoId ? `Provider copy ${viewer.videoId} was retained; delete it in VdoCipher if needed.` : "No provider copy was assigned."}`);
+  await audit(`Removed ${viewer.name}'s access. The shared video and viewer ID mapping were retained.`);
   res.status(204).end();
 });
 router.post("/provider", async (_req, res): Promise<void> => {
@@ -101,46 +108,6 @@ router.post("/uploads", async (req, res): Promise<void> => {
   res.json(RequestScreenroomUploadResponse.parse({ id, uploadURL }));
 });
 router.post("/prepare", async (req, res): Promise<void> => {
-  const input = PrepareScreenroomCopiesBody.parse(req.body);
-  const ids = [...new Set(input.viewerIds)];
-  if (ids.length !== input.viewerIds.length) { res.status(400).json({ error: "Choose each viewer only once." }); return; }
-  const identity = identityOf(req);
-  await recoverInterruptedJobs();
-  const [upload] = await db.select().from(screeningUploads).where(and(
-    eq(screeningUploads.id, input.uploadId), eq(screeningUploads.ownerId, identity.userId),
-  ));
-  if (!upload || upload.status !== "reserved") { res.status(404).json({ error: "Available source upload not found." }); return; }
-  const status = await refreshProvider();
-  if (!status.connected) { res.status(503).json({ error: status.message }); return; }
-  const client = await pool.connect();
-  let job;
-  try {
-    await client.query("BEGIN");
-    // Serializes reservation checks across workers; never bypass the four-copy budget.
-    await client.query("SELECT id FROM screening_events WHERE id = 'event' FOR UPDATE");
-    const running = await client.query("SELECT id FROM screening_jobs WHERE status IN ('queued','processing')");
-    if (running.rows.length) { await client.query("ROLLBACK"); res.status(409).json({ error: "Wait for the current preparation job to finish." }); return; }
-    const selected = await client.query("SELECT id,video_id,active FROM screening_viewers WHERE id = ANY($1::text[])", [ids]);
-    if (selected.rows.length !== ids.length || selected.rows.some((viewer) => viewer.video_id || !viewer.active)) {
-      await client.query("ROLLBACK"); res.status(409).json({ error: "Choose active viewers without an existing personalized copy." }); return;
-    }
-    const assigned = await client.query("SELECT count(*)::int AS count FROM screening_viewers WHERE video_id IS NOT NULL");
-    if (Math.max(status.videoCount, Number(assigned.rows[0].count)) + ids.length > 4) {
-      await client.query("ROLLBACK"); res.status(409).json({ error: "This would exceed the four-video free-trial safety limit. No paid plan or larger trial has been approved." }); return;
-    }
-    const claimed = await client.query("UPDATE screening_uploads SET status='processing' WHERE id=$1 AND owner_id=$2 AND status='reserved' RETURNING id", [input.uploadId, identity.userId]);
-    if (!claimed.rowCount) { await client.query("ROLLBACK"); res.status(409).json({ error: "This source is already being processed." }); return; }
-    const id = randomUUID();
-    const result = await client.query("INSERT INTO screening_jobs (id,status,completed,total,message,viewer_ids) VALUES ($1,'queued',0,$2,'Preparing harmless sample copies.',$3) RETURNING *", [id, ids.length, JSON.stringify(ids)]);
-    await client.query("UPDATE screening_viewers SET video_status='preparing' WHERE id = ANY($1::text[])", [ids]);
-    await client.query("COMMIT");
-    const row = result.rows[0];
-    job = { id: row.id, status: row.status, completed: row.completed, total: row.total, message: row.message, createdAt: row.created_at.toISOString() };
-  } catch (err) { await client.query("ROLLBACK"); throw err; }
-  finally { client.release(); }
-  res.status(202).json(PrepareScreenroomCopiesResponse.parse(job));
-  void prepareCopies(job.id, input.uploadId, ids, identity.userId).catch(() => {
-    req.log.error("Background preparation could not finish cleanup. Inspect preparation status.");
-  });
+  res.status(410).json({ error: "Personalized copy preparation has been replaced by one shared video. Refresh the site." });
 });
 export default router;

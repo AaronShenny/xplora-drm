@@ -37,8 +37,9 @@ import type {
   LeaseInput,
   Playback,
   PlaybackInput,
-  PreparationInput,
   ProviderStatus,
+  SharedVideoInput,
+  SharedVideoSelection,
   UploadInput,
   UploadTicket,
   Viewer,
@@ -729,15 +730,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getRequestScreenroomUploadMutationOptions(options), queryClient);
     }
 
-export const getPrepareScreenroomCopiesUrl = () => {
+export const getSelectScreenroomVideoUrl = () => {
 
 
 
 
-  return `/api/screenroom/prepare`
+  return `/api/screenroom/video`
 }
 
-export const prepareScreenroomCopies = async (preparationInput: PreparationInput, options?: Parameters<typeof customFetch>[1]): Promise<Job> => {
+export const selectScreenroomVideo = async (sharedVideoSelection: SharedVideoSelection, options?: Parameters<typeof customFetch>[1]): Promise<Event> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -753,12 +754,12 @@ export const prepareScreenroomCopies = async (preparationInput: PreparationInput
     }
     return headers;
   };
-return customFetch<Job>(getPrepareScreenroomCopiesUrl(),
+return customFetch<Event>(getSelectScreenroomVideoUrl(),
   {
     ...options,
-    method: 'POST',
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(preparationInput)
+    body: JSON.stringify(sharedVideoSelection)
   }
 );}
 
@@ -766,13 +767,13 @@ return customFetch<Job>(getPrepareScreenroomCopiesUrl(),
 
 
 
-export const getPrepareScreenroomCopiesMutationKey = () => ['prepareScreenroomCopies'] as const;
+export const getSelectScreenroomVideoMutationKey = () => ['selectScreenroomVideo'] as const;
 
-export const getPrepareScreenroomCopiesMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof prepareScreenroomCopies>>, TError,PrepareScreenroomCopiesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof prepareScreenroomCopies>>, TError,PrepareScreenroomCopiesMutationVariables, TContext> => {
+export const getSelectScreenroomVideoMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof selectScreenroomVideo>>, TError,SelectScreenroomVideoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof selectScreenroomVideo>>, TError,SelectScreenroomVideoMutationVariables, TContext> => {
 
-const mutationKey = getPrepareScreenroomCopiesMutationKey();
+const mutationKey = getSelectScreenroomVideoMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -782,10 +783,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof prepareScreenroomCopies>>, PrepareScreenroomCopiesMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof selectScreenroomVideo>>, SelectScreenroomVideoMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  prepareScreenroomCopies(data,requestOptions)
+          return  selectScreenroomVideo(data,requestOptions)
         }
 
 
@@ -795,20 +796,102 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PrepareScreenroomCopiesMutationResult = NonNullable<Awaited<ReturnType<typeof prepareScreenroomCopies>>>
-    export type PrepareScreenroomCopiesMutationBody = BodyType<PreparationInput>
-    export type PrepareScreenroomCopiesMutationError = ErrorType<unknown>
-    export type PrepareScreenroomCopiesMutationVariables = {data: BodyType<PreparationInput>}
+    export type SelectScreenroomVideoMutationResult = NonNullable<Awaited<ReturnType<typeof selectScreenroomVideo>>>
+    export type SelectScreenroomVideoMutationBody = BodyType<SharedVideoSelection>
+    export type SelectScreenroomVideoMutationError = ErrorType<unknown>
+    export type SelectScreenroomVideoMutationVariables = {data: BodyType<SharedVideoSelection>}
 
-    export const usePrepareScreenroomCopies = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof prepareScreenroomCopies>>, TError,PrepareScreenroomCopiesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    export const useSelectScreenroomVideo = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof selectScreenroomVideo>>, TError,SelectScreenroomVideoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof prepareScreenroomCopies>>,
+        Awaited<ReturnType<typeof selectScreenroomVideo>>,
         TError,
-        PrepareScreenroomCopiesMutationVariables,
+        SelectScreenroomVideoMutationVariables,
         TContext
       > => {
-      return useMutation(getPrepareScreenroomCopiesMutationOptions(options), queryClient);
+      return useMutation(getSelectScreenroomVideoMutationOptions(options), queryClient);
+    }
+
+export const getUploadScreenroomVideoUrl = () => {
+
+
+
+
+  return `/api/screenroom/video`
+}
+
+export const uploadScreenroomVideo = async (sharedVideoInput: SharedVideoInput, options?: Parameters<typeof customFetch>[1]): Promise<Job> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Job>(getUploadScreenroomVideoUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(sharedVideoInput)
+  }
+);}
+
+
+
+
+
+export const getUploadScreenroomVideoMutationKey = () => ['uploadScreenroomVideo'] as const;
+
+export const getUploadScreenroomVideoMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadScreenroomVideo>>, TError,UploadScreenroomVideoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadScreenroomVideo>>, TError,UploadScreenroomVideoMutationVariables, TContext> => {
+
+const mutationKey = getUploadScreenroomVideoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadScreenroomVideo>>, UploadScreenroomVideoMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadScreenroomVideo(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadScreenroomVideoMutationResult = NonNullable<Awaited<ReturnType<typeof uploadScreenroomVideo>>>
+    export type UploadScreenroomVideoMutationBody = BodyType<SharedVideoInput>
+    export type UploadScreenroomVideoMutationError = ErrorType<unknown>
+    export type UploadScreenroomVideoMutationVariables = {data: BodyType<SharedVideoInput>}
+
+    export const useUploadScreenroomVideo = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadScreenroomVideo>>, TError,UploadScreenroomVideoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadScreenroomVideo>>,
+        TError,
+        UploadScreenroomVideoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadScreenroomVideoMutationOptions(options), queryClient);
     }
 
 export const getGetScreenroomViewingUrl = () => {

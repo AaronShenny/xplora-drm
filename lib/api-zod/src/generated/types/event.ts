@@ -7,6 +7,9 @@
  */
 import type { EventInput } from './eventInput';
 
-export type Event = EventInput & {
+export type Event = EventInput & ({
   id: string;
-};
+  /** @nullable */
+  videoId: string | null;
+  videoStatus: string;
+});

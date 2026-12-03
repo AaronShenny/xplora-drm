@@ -100,14 +100,27 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/UploadTicket" }
-  /screenroom/prepare:
-    post:
-      operationId: prepareScreenroomCopies
+  /screenroom/video:
+    put:
+      operationId: selectScreenroomVideo
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/PreparationInput" }
+            schema: { $ref: "#/components/schemas/SharedVideoSelection" }
+      responses:
+        "200":
+          description: Shared provider video selected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+    post:
+      operationId: uploadScreenroomVideo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SharedVideoInput" }
       responses:
         "202":
           description: Processing started
@@ -202,9 +215,11 @@ components:
       allOf:
         - { $ref: "#/components/schemas/EventInput" }
         - type: object
-          required: [id]
+          required: [id, videoId, videoStatus]
           properties:
             id: { type: string }
+            videoId: { type: [string, "null"] }
+            videoStatus: { type: string }
     ViewerInput:
       type: object
       required: [name, email]
@@ -279,13 +294,16 @@ components:
       properties:
         id: { type: string }
         uploadURL: { type: string }
-    PreparationInput:
+    SharedVideoInput:
       type: object
-      required: [uploadId, viewerIds, sampleOnlyAcknowledged]
+      required: [uploadId]
       properties:
-        uploadId: { type: string }
-        viewerIds: { type: array, minItems: 1, maxItems: 4, items: { type: string } }
-        sampleOnlyAcknowledged: { type: boolean, enum: [true] }
+        uploadId: { type: string, minLength: 1 }
+    SharedVideoSelection:
+      type: object
+      required: [videoId]
+      properties:
+        videoId: { type: string, minLength: 1, maxLength: 200, pattern: "^[a-zA-Z0-9_-]+$" }
     Viewing:
       type: object
       required: [title, description, status, message, canWatch, viewerName]

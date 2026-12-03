@@ -2,7 +2,7 @@ import { type ReactNode } from "react";
 import { Link, useLocation, Redirect } from "wouter";
 import { useClerk, Show } from "@clerk/react";
 import { useGetScreenroomIdentity, getGetScreenroomIdentityQueryKey } from "@workspace/api-client-react";
-import { LayoutDashboard, Users, Film, ScanSearch, ScrollText, LogOut, Lock } from "lucide-react";
+import { LayoutDashboard, Users, Film, ScrollText, LogOut, Lock } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { Skeleton } from "@/components/ui/skeleton";
 import { basePath, errMsg } from "@/lib/screen";
@@ -11,8 +11,7 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/viewers", label: "Viewers", icon: Users },
-  { href: "/admin/videos", label: "Copies", icon: Film },
-  { href: "/admin/watermark", label: "Watermark lab", icon: ScanSearch },
+  { href: "/admin/videos", label: "Video", icon: Film },
   { href: "/admin/activity", label: "Activity", icon: ScrollText },
 ];
 
@@ -48,10 +47,10 @@ function AdminGateInner({ children }: { children: ReactNode }) {
       <div className="min-h-[100dvh] grid place-items-center px-6 text-center">
         <div className="max-w-md">
           <Lock className="mx-auto h-8 w-8 text-primary" />
-          <p className="mt-4 font-display text-3xl">The booth is staff only.</p>
-          <p className="mt-2 text-sm text-muted-foreground">This account is not the event organizer. If you were invited to watch, your seat is in the screening lobby.</p>
+          <p className="mt-4 font-display text-3xl">Admins only.</p>
+          <p className="mt-2 text-sm text-muted-foreground">This account is not the organizer.</p>
           <div className="mt-6 flex justify-center gap-4">
-            <Link href="/view" className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground" data-testid="link-view">Go to the lobby</Link>
+            <Link href="/view" className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground" data-testid="link-view">Go to video</Link>
             <SignOutButton className="text-muted-foreground" />
           </div>
         </div>

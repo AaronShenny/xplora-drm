@@ -11,12 +11,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminGate } from "@/components/admin-shell";
 import NotFound from "@/pages/not-found";
-import Landing from "@/pages/landing";
-import { SignInPage, SignUpPage } from "@/pages/auth";
+import { SignInPage, SignUpPage, HomeSignIn } from "@/pages/auth";
 import AdminOverview from "@/pages/admin-overview";
 import AdminViewers from "@/pages/admin-viewers";
 import AdminVideos from "@/pages/admin-videos";
-import AdminWatermark from "@/pages/admin-watermark";
 import AdminActivity from "@/pages/admin-activity";
 import ViewPage from "@/pages/view";
 
@@ -109,7 +107,7 @@ function HomeRedirect() {
   return (
     <>
       <Show when="signed-in"><RoleRedirect /></Show>
-      <Show when="signed-out"><Landing /></Show>
+      <Show when="signed-out"><HomeSignIn /></Show>
     </>
   );
 }
@@ -145,7 +143,6 @@ const admin = (C: () => ReactNode) => () => <AdminGate><C /></AdminGate>;
 const AOverview = admin(AdminOverview);
 const AViewers = admin(AdminViewers);
 const AVideos = admin(AdminVideos);
-const AWatermark = admin(AdminWatermark);
 const AActivity = admin(AdminActivity);
 
 function ClerkProviderWithRoutes() {
@@ -159,8 +156,8 @@ function ClerkProviderWithRoutes() {
       signInUrl={`${basePath}/sign-in`}
       signUpUrl={`${basePath}/sign-up`}
       localization={{
-        signIn: { start: { title: "Take your seat", subtitle: "Sign in with the email your host listed" } },
-        signUp: { start: { title: "Create your account", subtitle: "An account proves who you are. Your host's list decides entry." } },
+        signIn: { start: { title: "Sign in", subtitle: "Use the email your host invited" } },
+        signUp: { start: { title: "Create your account", subtitle: "Use the email your host invited" } },
       }}
       routerPush={(to) => setLocation(stripBase(to))}
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
@@ -176,7 +173,6 @@ function ClerkProviderWithRoutes() {
               <Route path="/admin" component={AOverview} />
               <Route path="/admin/viewers" component={AViewers} />
               <Route path="/admin/videos" component={AVideos} />
-              <Route path="/admin/watermark" component={AWatermark} />
               <Route path="/admin/activity" component={AActivity} />
               <Route path="/view" component={ViewPage} />
               <Route component={NotFound} />

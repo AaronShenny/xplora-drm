@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { db, screeningViewers } from "@workspace/db";
+import { db, screeningEvents, screeningViewers } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { openAsBlob } from "node:fs";
 
@@ -39,6 +39,11 @@ export async function refreshProvider(force = false) {
     const data = listingSchema.parse(await vdoRequest("/videos?limit=40&page=1"));
     for (const video of data.rows) {
       await db.update(screeningViewers).set({ videoStatus: video.status }).where(eq(screeningViewers.videoId, video.id));
+      await db.update(screeningEvents).set({ videoStatus: video.status }).where(eq(screeningEvents.videoId, video.id));
+    }
+    const [event] = await db.select().from(screeningEvents).where(eq(screeningEvents.id, "event"));
+    if (event?.videoId && data.count <= data.rows.length && !data.rows.some((v) => v.id === event.videoId)) {
+      await db.update(screeningEvents).set({ videoStatus: "unavailable" }).where(eq(screeningEvents.videoId, event.videoId));
     }
     providerStatus = { configured: true, connected: true, videoCount: data.count, message: `Connected to VdoCipher. ${data.count} video(s) in the account. Trial limit: four total; FairPlay is excluded from the published trial.` };
   } catch (err) {
@@ -55,7 +60,13 @@ const uploadPolicySchema = z.object({
     "x-amz-date": z.string(), "x-amz-credential": z.string(),
   }),
 });
-export async function uploadPersonalizedCopy(path: string, title: string, onReserved: (id: string) => Promise<void>) {
+export async function findProviderVideo(videoId: string) {
+  const data = listingSchema.parse(await vdoRequest("/videos?limit=40&page=1"));
+  const video = data.rows.find((row) => row.id === videoId);
+  if (!video) throw new ProviderError(404, "This video was not found in the connected VdoCipher account.");
+  return video;
+}
+export async function uploadVideo(path: string, title: string, onReserved: (id: string) => Promise<void>) {
   const policy = uploadPolicySchema.parse(await vdoRequest(`/videos?title=${encodeURIComponent(title)}`, "PUT"));
   // Persist the reservation before transfer; failed transfers still consume provider capacity.
   await onReserved(policy.videoId);
@@ -68,17 +79,16 @@ export async function uploadPersonalizedCopy(path: string, title: string, onRese
   }
   form.append("success_action_status", "201");
   form.append("success_action_redirect", "");
-  form.append("file", await openAsBlob(path, { type: "video/mp4" }), "screening-copy.mp4");
+  form.append("file", await openAsBlob(path, { type: "application/octet-stream" }), "screening-video");
   const response = await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(180000), redirect: "error" });
   if (!response.ok) throw new ProviderError(502, "Upload to VdoCipher failed; reserved provider copy was retained for inspection.");
   return policy.videoId;
 }
-export async function playbackCredentials(videoId: string, label: string, visible: boolean) {
-  const body: Record<string, unknown> = { ttl: 60 };
-  if (visible) body.annotate = JSON.stringify([{
+export async function playbackCredentials(videoId: string, label: string) {
+  const body: Record<string, unknown> = { ttl: 60, annotate: JSON.stringify([{
     type: "rtext", text: label, alpha: "0.6", color: "0xFFFFFF", size: "14",
     interval: "3000", skip: "1000",
-  }]);
+  }]) };
   return z.object({ otp: z.string(), playbackInfo: z.string() })
     .parse(await vdoRequest(`/videos/${encodeURIComponent(videoId)}/otp`, "POST", body));
 }

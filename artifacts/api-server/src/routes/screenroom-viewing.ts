@@ -9,6 +9,7 @@ import {
 import { identityOf } from "../middlewares/screenroom-auth";
 import { audit, getEvent, withinWindow } from "../lib/screenroom-store";
 import { playbackCredentials, ProviderError } from "../lib/vdocipher";
+import { sharedVideoAccess, visibleViewerLabel } from "../lib/screenroom-access";
 
 const router: IRouter = Router();
 router.get("/viewing", async (req, res): Promise<void> => {
@@ -21,13 +22,7 @@ router.get("/viewing", async (req, res): Promise<void> => {
     })); return;
   }
   const event = await getEvent();
-  const canWatch = withinWindow(event) && !!viewer.videoId && viewer.videoStatus === "ready";
-  const message = event.status === "closed" ? "This screening is closed." :
-    event.status === "draft" ? "The organizer has not opened sample access yet." :
-    event.startsAt && event.startsAt.getTime() > Date.now() ? "Your viewing window has not started yet." :
-    !event.endsAt || event.endsAt.getTime() <= Date.now() ? "Your viewing window has ended." :
-    viewer.videoStatus !== "ready" ? "Your personalized sample copy is not ready yet." :
-    "Your invitation is ready. This build uses experimental watermarking and is for harmless sample testing only.";
+  const { canWatch, message } = sharedVideoAccess(event, viewer);
   res.json(GetScreenroomViewingResponse.parse({
     title: event.title, description: event.description, viewerName: viewer.name,
     status: canWatch ? "ready" : event.status, canWatch, message,
@@ -38,6 +33,7 @@ router.post("/playback", async (req, res): Promise<void> => {
   const identity = identityOf(req);
   const event = await getEvent();
   if (!withinWindow(event)) { res.status(403).json({ error: "The viewing window is not open." }); return; }
+  if (!event.videoId || event.videoStatus !== "ready") { res.status(403).json({ error: "The shared video is not ready." }); return; }
   const client = await pool.connect();
   let viewer: typeof screeningViewers.$inferSelect;
   const leaseId = randomUUID();
@@ -46,8 +42,8 @@ router.post("/playback", async (req, res): Promise<void> => {
     await client.query("BEGIN");
     const row = await client.query("SELECT * FROM screening_viewers WHERE email=$1 FOR UPDATE", [identity.email]);
     const grant = row.rows[0];
-    if (!grant || !grant.active || !grant.video_id || grant.video_status !== "ready") {
-      await client.query("ROLLBACK"); res.status(403).json({ error: "No ready personalized copy is authorized for this account." }); return;
+    if (!grant || !grant.active) {
+      await client.query("ROLLBACK"); res.status(403).json({ error: "This account has no active invitation." }); return;
     }
     const current = await client.query(
       "SELECT id FROM screening_leases WHERE viewer_id=$1 AND heartbeat_at > now() - interval '45 seconds' AND expires_at > now()", [grant.id]);
@@ -62,11 +58,12 @@ router.post("/playback", async (req, res): Promise<void> => {
   } catch (err) { await client.query("ROLLBACK"); throw err; }
   finally { client.release(); }
   try {
-    const credentials = await playbackCredentials(viewer.videoId!, `Viewer ${viewer.watermarkId}`, event.visibleWatermark);
+    const credentials = await playbackCredentials(event.videoId, visibleViewerLabel(viewer));
     // Check revocation again after the external request, before exposing credentials.
     const [stillActive] = await db.select().from(screeningViewers).where(and(eq(screeningViewers.id, viewer.id), eq(screeningViewers.active, true)));
     const [lease] = await db.select().from(screeningLeases).where(eq(screeningLeases.id, leaseId));
-    if (!stillActive || !lease || !withinWindow(await getEvent())) {
+    const currentEvent = await getEvent();
+    if (!stillActive || !lease || !sharedVideoAccess(currentEvent, stillActive).canWatch || currentEvent.videoId !== event.videoId) {
       await db.delete(screeningLeases).where(eq(screeningLeases.id, leaseId));
       res.status(403).json({ error: "Access changed while playback was being authorized." }); return;
     }

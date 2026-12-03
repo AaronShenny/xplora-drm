@@ -159,6 +159,23 @@ export class ObjectStorageService {
     return objectFile;
   }
 
+  // Server-only signed access avoids ambient Google project-ID detection.
+  // Never return these read/delete URLs to a viewer or write them to logs.
+  async getObjectEntitySignedURL(
+    objectPath: string,
+    method: 'GET' | 'DELETE',
+  ): Promise<string> {
+    if (!objectPath.startsWith('/objects/')) throw new ObjectNotFoundError();
+    const entityId = objectPath.slice('/objects/'.length);
+    if (!entityId || entityId.split('/').some((part) => !part || part === '.' || part === '..')) {
+      throw new ObjectNotFoundError();
+    }
+    const { bucketName, objectName } = parseObjectPath(
+      `${this.getPrivateObjectDir().replace(/\/$/, '')}/${entityId}`,
+    );
+    return signObjectURL({ bucketName, objectName, method, ttlSec: 300 });
+  }
+
   normalizeObjectEntityPath(rawPath: string): string {
     if (!rawPath.startsWith('https://storage.googleapis.com/')) {
       return rawPath;

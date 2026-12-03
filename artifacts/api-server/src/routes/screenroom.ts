@@ -5,6 +5,7 @@ import { resolveIdentity, sameOrigin, screenroomAuth } from "../middlewares/scre
 import admin from "./screenroom-admin";
 import viewing from "./screenroom-viewing";
 import extract from "./screenroom-extract";
+import video from "./screenroom-video";
 
 const router: IRouter = Router();
 router.use((_req, res, next) => { res.setHeader("Cache-Control", "no-store"); res.setHeader("Referrer-Policy", "no-referrer"); next(); });
@@ -17,6 +18,7 @@ router.get("/me", async (req, res): Promise<void> => {
 });
 router.use(screenroomAuth, sameOrigin);
 router.use(admin);
+router.use(video);
 router.use(viewing);
 router.use(extract);
 router.use((err: unknown, _req: import("express").Request, res: import("express").Response, next: import("express").NextFunction) => {
