@@ -186,7 +186,6 @@ export interface Playback {
   otp: string;
   playbackInfo: string;
   leaseId: string;
-  sessionEndsAt: string;
 }
 
 export interface Acknowledgement {

@@ -326,12 +326,11 @@ components:
         leaseId: { type: string }
     Playback:
       type: object
-      required: [otp, playbackInfo, leaseId, sessionEndsAt]
+      required: [otp, playbackInfo, leaseId]
       properties:
         otp: { type: string }
         playbackInfo: { type: string }
         leaseId: { type: string }
-        sessionEndsAt: { type: string }
     Acknowledgement:
       type: object
       required: [ok]

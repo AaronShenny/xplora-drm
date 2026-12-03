@@ -10,7 +10,7 @@ import {
   UpdateScreenroomViewerParams, DeleteScreenroomViewerParams,
 } from "@workspace/api-zod";
 import { identityOf, screenroomAdmin } from "../middlewares/screenroom-auth";
-import { audit, dashboardData, getEvent } from "../lib/screenroom-store";
+import { audit, dashboardData } from "../lib/screenroom-store";
 import { providerStatus, refreshProvider } from "../lib/vdocipher";
 import { storage, removeUpload } from "../lib/screenroom-media";
 
@@ -26,25 +26,13 @@ router.get("/admin", async (_req, res): Promise<void> => {
 });
 router.patch("/event", async (req, res): Promise<void> => {
   const input = UpdateScreenroomEventBody.parse(req.body);
-  const startsAt = input.startsAt ? new Date(input.startsAt) : null;
-  const endsAt = input.endsAt ? new Date(input.endsAt) : null;
-  if ((startsAt && endsAt && startsAt >= endsAt) || (input.status === "open" && (!endsAt || endsAt.getTime() <= Date.now()))) {
-    res.status(400).json({ error: "Set a future closing time and a valid viewing window before opening access." }); return;
-  }
-  if (input.status === "open") {
-    const shared = await getEvent();
-    if (!shared.videoId || shared.videoStatus !== "ready") {
-      res.status(409).json({ error: "Upload or select the shared video, then sync VdoCipher until it reports ready before opening access." }); return;
-    }
-  }
-  const [event] = await db.update(screeningEvents).set({ ...input, visibleWatermark: true, startsAt, endsAt }).where(
-    input.status === "open"
-      ? and(eq(screeningEvents.id, "event"), eq(screeningEvents.videoStatus, "ready"))
-      : eq(screeningEvents.id, "event"),
-  ).returning();
+  // Legacy scheduling fields remain in the contract for compatibility, not authorization.
+  const [event] = await db.update(screeningEvents).set({
+    title: input.title, description: input.description, visibleWatermark: true,
+    startsAt: null, endsAt: null, status: "open",
+  }).where(eq(screeningEvents.id, "event")).returning();
   if (!event) { res.status(409).json({ error: "The video changed while saving. Refresh and try again." }); return; }
-  if (input.status !== "open") await db.delete(screeningLeases);
-  await audit(`Screening settings updated. Access is ${input.status}.`);
+  await audit("Video settings updated. Active viewer permissions control access; no viewing schedule is enforced.");
   res.json(UpdateScreenroomEventResponse.parse(normalized(event)));
 });
 router.post("/viewers", async (req, res): Promise<void> => {

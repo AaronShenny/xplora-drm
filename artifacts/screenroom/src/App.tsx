@@ -48,12 +48,12 @@ const clerkAppearance = {
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
   variables: {
-    colorPrimary: "hsl(347 64% 26%)",
+    colorPrimary: "hsl(220 15% 18%)",
     colorForeground: "hsl(345 30% 12%)",
     colorMutedForeground: "hsl(340 10% 38%)",
     colorDanger: "hsl(4 70% 44%)",
-    colorBackground: "hsl(40 40% 98%)",
-    colorInput: "hsl(38 33% 95%)",
+    colorBackground: "#FFFFFF",
+    colorInput: "#FFFFFF",
     colorInputForeground: "hsl(345 30% 12%)",
     colorNeutral: "hsl(345 30% 12%)",
     fontFamily: "'Instrument Sans', sans-serif",
@@ -61,11 +61,14 @@ const clerkAppearance = {
   },
   elements: {
     rootBox: "w-full flex justify-center",
-    cardBox: "bg-[hsl(40_40%_98%)] rounded-xl w-[420px] max-w-full overflow-hidden shadow-[0_30px_80px_-30px_rgba(0,0,0,.7)] border border-[hsl(38_62%_72%/.4)]",
+    cardBox: "bg-white rounded-lg w-[420px] max-w-full overflow-hidden shadow-none border border-gray-200",
     card: "!shadow-none !border-0 !bg-transparent !rounded-none",
     footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    headerTitle: "font-['Fraunces'] text-2xl text-[hsl(345_30%_12%)]",
-    headerSubtitle: "text-[hsl(340_10%_38%)]",
+    headerTitle: "font-sans text-xl font-semibold text-gray-900",
+    headerSubtitle: "hidden",
+    socialButtons: "hidden",
+    socialButtonsIconButton: "hidden",
+    dividerRow: "hidden",
     socialButtonsBlockButtonText: "text-[hsl(345_30%_12%)]",
     formFieldLabel: "text-[hsl(345_30%_16%)] font-medium",
     footerActionLink: "text-[hsl(347_64%_30%)] font-semibold",
@@ -74,10 +77,10 @@ const clerkAppearance = {
     identityPreviewEditButton: "text-[hsl(347_64%_30%)]",
     formFieldSuccessText: "text-[hsl(150_40%_28%)]",
     alertText: "text-[hsl(345_30%_12%)]",
-    logoBox: "justify-center h-12",
-    logoImage: "h-12 w-12",
-    socialButtonsBlockButton: "border-[hsl(32_22%_80%)] bg-[hsl(38_33%_95%)]",
-    formButtonPrimary: "bg-[hsl(347_64%_26%)] text-[hsl(38_50%_95%)] shadow-none",
+    logoBox: "hidden",
+    logoImage: "hidden",
+    socialButtonsBlockButton: "hidden",
+    formButtonPrimary: "bg-gray-900 text-white shadow-none",
     formFieldInput: "border-[hsl(32_20%_78%)] bg-[hsl(38_33%_95%)]",
     footerAction: "bg-transparent",
     dividerLine: "bg-[hsl(32_22%_84%)]",
@@ -156,8 +159,8 @@ function ClerkProviderWithRoutes() {
       signInUrl={`${basePath}/sign-in`}
       signUpUrl={`${basePath}/sign-up`}
       localization={{
-        signIn: { start: { title: "Sign in", subtitle: "Use the email your host invited" } },
-        signUp: { start: { title: "Create your account", subtitle: "Use the email your host invited" } },
+        signIn: { start: { title: "Sign in", subtitle: "" } },
+        signUp: { start: { title: "Create your account", subtitle: "" } },
       }}
       routerPush={(to) => setLocation(stripBase(to))}
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}

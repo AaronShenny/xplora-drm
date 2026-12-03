@@ -35,9 +35,3 @@ export async function recoverInterruptedJobs() {
     await pool.query("UPDATE screening_viewers SET video_status='not_prepared' WHERE id=ANY($1::text[]) AND video_status='preparing'", [row.viewer_ids]);
   }
 }
-export function withinWindow(event: Awaited<ReturnType<typeof getEvent>>) {
-  const now = Date.now();
-  return event.status === "open" &&
-    (!event.startsAt || event.startsAt.getTime() <= now) &&
-    !!event.endsAt && event.endsAt.getTime() > now;
-}

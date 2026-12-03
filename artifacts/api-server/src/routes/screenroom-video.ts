@@ -38,7 +38,7 @@ router.put("/video", async (req, res): Promise<void> => {
   } catch (err) { await client.query("ROLLBACK"); throw err; }
   finally { client.release(); }
   const [event] = await db.select().from(screeningEvents).where(eq(screeningEvents.id, "event"));
-  await audit("Selected an existing VdoCipher video for all viewers. Access was reset to draft; no additional provider copy was created.");
+  await audit("Selected an existing VdoCipher video for active viewers. Current sessions were reset; no additional provider copy was created.");
   res.json(SelectScreenroomVideoResponse.parse(JSON.parse(JSON.stringify(event))));
 });
 

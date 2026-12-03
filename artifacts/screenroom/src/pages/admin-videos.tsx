@@ -44,7 +44,7 @@ export default function AdminVideos() {
       await putFile(ticket.uploadURL, file);
       setPhase("queue");
       await upload.mutateAsync({ data: { uploadId: ticket.id } });
-      toast({ title: "Upload queued", description: "The event is closed to draft until you reopen it." });
+      toast({ title: "Upload queued", description: "Invited viewers can play when the new video is ready." });
       setFile(null);
     } catch (e) {
       toast({ title: "Upload failed", description: errMsg(e), variant: "destructive" });
@@ -56,7 +56,7 @@ export default function AdminVideos() {
 
   const choose = () =>
     select.mutate({ data: { videoId: videoId.trim() } }, {
-      onSuccess: () => { setVideoId(""); refresh(); toast({ title: "Video selected", description: "The event is now draft. Reopen it when ready." }); },
+      onSuccess: () => { setVideoId(""); refresh(); toast({ title: "Video selected", description: "Active viewers can play it as soon as it is ready." }); },
       onError: (e) => { refresh(); toast({ title: "Could not select video", description: errMsg(e), variant: "destructive" }); },
     });
 
@@ -84,7 +84,7 @@ export default function AdminVideos() {
 
       <div className="mb-6 flex gap-3 rounded-md border border-[hsl(38_50%_70%)] bg-accent/40 p-4 text-sm">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-accent-foreground" />
-        <p>Replacing the video closes the event to draft. Old provider videos are kept, not deleted, and still use a slot.</p>
+        <p>Replacing the video stops current playback. Invited viewers can play when the new video is ready. Old provider videos are kept, not deleted, and still use a slot.</p>
       </div>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">

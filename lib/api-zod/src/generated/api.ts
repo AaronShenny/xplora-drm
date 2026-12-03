@@ -248,8 +248,7 @@ export const StartScreenroomPlaybackBody = zod.object({
 export const StartScreenroomPlaybackResponse = zod.object({
   "otp": zod.string(),
   "playbackInfo": zod.string(),
-  "leaseId": zod.string(),
-  "sessionEndsAt": zod.string()
+  "leaseId": zod.string()
 })
 
 

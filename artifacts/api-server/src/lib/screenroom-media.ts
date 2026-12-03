@@ -66,7 +66,7 @@ export async function prepareSharedVideo(jobId: string, uploadId: string, ownerI
     });
     await db.update(screeningEvents).set({ videoStatus: "processing" }).where(eq(screeningEvents.id, "event"));
     await db.update(screeningJobs).set({
-      status: "completed", completed: 1, message: "Shared video uploaded. Sync VdoCipher to check encoding readiness, then open access in Settings.",
+      status: "completed", completed: 1, message: "Shared video uploaded. Sync VdoCipher to check encoding readiness. Active viewers can play when ready.",
     }).where(eq(screeningJobs.id, jobId));
     await audit("One shared video was uploaded for all authorized viewers. Visible viewer watermarks are applied at playback.");
   } catch (err) {
@@ -76,7 +76,7 @@ export async function prepareSharedVideo(jobId: string, uploadId: string, ownerI
       status: "failed", message: "Upload failed. Check file requirements and VdoCipher capacity before retrying. Reserved provider videos were retained.",
     }).where(eq(screeningJobs.id, jobId));
     await db.update(screeningEvents).set({ videoStatus: "upload_failed", status: "draft" }).where(eq(screeningEvents.id, "event"));
-    await audit("The shared video upload failed. Access remains closed.");
+    await audit("The shared video upload failed. Playback is unavailable until a ready video is selected.");
   } finally {
     clearInterval(heartbeat);
     await rm(directory, { recursive: true, force: true });

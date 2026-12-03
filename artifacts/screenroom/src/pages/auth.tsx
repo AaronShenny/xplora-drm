@@ -4,8 +4,7 @@ import { basePath } from "@/lib/screen";
 
 function Frame({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-5 bg-sidebar px-4 py-10">
-      <p className="max-w-xs text-center text-sm text-sidebar-foreground/70" data-testid="text-auth-context">Private screening. Invited guests only.</p>
+    <div className="flex min-h-[100dvh] items-center justify-center bg-white px-4 py-10">
       {children}
     </div>
   );

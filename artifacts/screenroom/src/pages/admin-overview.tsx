@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "wouter";
 import { useUpdateScreenroomEvent, type Event } from "@workspace/api-client-react";
 import { Save, ArrowUpRight } from "lucide-react";
@@ -11,29 +11,19 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useDashboard, useRefreshDashboard } from "@/lib/use-dashboard";
-import { ago, errMsg, fromLocalInput, toLocalInput } from "@/lib/screen";
-import { cn } from "@/lib/utils";
-
-const STATUSES = ["draft", "open", "closed"] as const;
+import { ago, errMsg } from "@/lib/screen";
 
 function EventForm({ event }: { event: Event }) {
   const [title, setTitle] = useState(event.title);
   const [description, setDescription] = useState(event.description);
-  const [startsAt, setStartsAt] = useState(toLocalInput(event.startsAt));
-  const [endsAt, setEndsAt] = useState(toLocalInput(event.endsAt));
-  const [status, setStatus] = useState(event.status);
-  const init = useRef(event.id);
-  useEffect(() => {
-    if (init.current !== event.id) init.current = event.id;
-  }, [event.id]);
   const update = useUpdateScreenroomEvent();
   const refresh = useRefreshDashboard();
   const { toast } = useToast();
-  const bad = !title.trim() || (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt));
+  const bad = !title.trim();
 
   const save = () =>
     update.mutate(
-      { data: { title: title.trim(), description, startsAt: fromLocalInput(startsAt), endsAt: fromLocalInput(endsAt), status, visibleWatermark: true } },
+      { data: { title: title.trim(), description, startsAt: null, endsAt: null, status: "open", visibleWatermark: true } },
       { onSuccess: () => { refresh(); toast({ title: "Event saved" }); }, onError: (e) => toast({ title: "Could not save", description: errMsg(e), variant: "destructive" }) },
     );
 
@@ -47,34 +37,13 @@ function EventForm({ event }: { event: Event }) {
         <Label htmlFor="desc">Note for guests</Label>
         <Textarea id="desc" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What they are about to see, in a sentence or two." data-testid="input-event-description" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="starts">Doors open</Label>
-          <Input id="starts" type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} data-testid="input-event-starts" />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="ends">Doors close</Label>
-          <Input id="ends" type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} data-testid="input-event-ends" />
-        </div>
-      </div>
-      <div className="space-y-1.5">
-        <Label>Status</Label>
-        <div className="inline-flex rounded-md border border-border bg-muted p-1">
-          {STATUSES.map((s) => (
-            <button key={s} type="button" onClick={() => setStatus(s)} data-testid={`button-status-${s}`}
-              className={cn("rounded px-4 py-1.5 text-sm capitalize transition-all", status === s ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-              {s}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">Draft and closed both block new playback. Open allows it within the window above, if set.</p>
-      </div>
+      <p className="text-sm text-muted-foreground">Viewers can watch and replay whenever their access is active. Revoke access from the Viewers page.</p>
       <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">Each guest sees their own viewer ID on the video. This is always on.</p>
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={!!bad || update.isPending} data-testid="button-save-event">
           <Save className="mr-1.5 h-4 w-4" />{update.isPending ? "Saving" : "Save event"}
         </Button>
-        {bad && <span className="text-xs text-destructive">{!title.trim() ? "Title required." : "Doors must close after they open."}</span>}
+        {bad && <span className="text-xs text-destructive">Title required.</span>}
       </div>
     </div>
   );
@@ -96,7 +65,7 @@ export default function AdminOverview() {
 
   return (
     <>
-      <PageHead kicker="Organizer booth" title={event.title} sub="Viewing window and status." action={<Pill tone={event.status === "open" ? "wine" : "muted"} testId="status-event">{event.status}</Pill>} />
+      <PageHead kicker="Settings" title={event.title} sub="Viewers have access until you revoke it." action={<Pill tone={event.videoStatus === "ready" ? "wine" : "muted"} testId="status-event">{event.videoStatus}</Pill>} />
       <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-card-border bg-border md:grid-cols-4">
         {stats.map((s) => (
           <div key={s.k} className="bg-card p-4">

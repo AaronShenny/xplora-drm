@@ -7,7 +7,7 @@ import {
   HeartbeatScreenroomPlaybackBody, HeartbeatScreenroomPlaybackResponse,
 } from "@workspace/api-zod";
 import { identityOf } from "../middlewares/screenroom-auth";
-import { audit, getEvent, withinWindow } from "../lib/screenroom-store";
+import { audit, getEvent } from "../lib/screenroom-store";
 import { playbackCredentials, ProviderError } from "../lib/vdocipher";
 import { sharedVideoAccess, visibleViewerLabel } from "../lib/screenroom-access";
 
@@ -32,12 +32,10 @@ router.post("/playback", async (req, res): Promise<void> => {
   StartScreenroomPlaybackBody.parse(req.body);
   const identity = identityOf(req);
   const event = await getEvent();
-  if (!withinWindow(event)) { res.status(403).json({ error: "The viewing window is not open." }); return; }
   if (!event.videoId || event.videoStatus !== "ready") { res.status(403).json({ error: "The shared video is not ready." }); return; }
   const client = await pool.connect();
   let viewer: typeof screeningViewers.$inferSelect;
   const leaseId = randomUUID();
-  const sessionEndsAt = new Date(Math.min(Date.now() + 10 * 60 * 1000, event.endsAt!.getTime()));
   try {
     await client.query("BEGIN");
     const row = await client.query("SELECT * FROM screening_viewers WHERE email=$1 FOR UPDATE", [identity.email]);
@@ -45,13 +43,10 @@ router.post("/playback", async (req, res): Promise<void> => {
     if (!grant || !grant.active) {
       await client.query("ROLLBACK"); res.status(403).json({ error: "This account has no active invitation." }); return;
     }
-    const current = await client.query(
-      "SELECT id FROM screening_leases WHERE viewer_id=$1 AND heartbeat_at > now() - interval '45 seconds' AND expires_at > now()", [grant.id]);
-    if (current.rowCount) {
-      await client.query("ROLLBACK"); res.status(409).json({ error: "Another viewing session is active. Close it and wait up to 45 seconds before trying again." }); return;
-    }
-    await client.query("INSERT INTO screening_leases (viewer_id,id,user_id,heartbeat_at,expires_at) VALUES ($1,$2,$3,now(),$4) ON CONFLICT (viewer_id) DO UPDATE SET id=EXCLUDED.id,user_id=EXCLUDED.user_id,heartbeat_at=now(),expires_at=EXCLUDED.expires_at",
-      [grant.id, leaseId, identity.userId, sessionEndsAt]);
+    // Starting again replaces the prior app session immediately, without a cooldown.
+    // The heartbeat renews bookkeeping expiry; it is not a viewing time limit.
+    await client.query("INSERT INTO screening_leases (viewer_id,id,user_id,heartbeat_at,expires_at) VALUES ($1,$2,$3,now(),now()+interval '90 seconds') ON CONFLICT (viewer_id) DO UPDATE SET id=EXCLUDED.id,user_id=EXCLUDED.user_id,heartbeat_at=now(),expires_at=EXCLUDED.expires_at",
+      [grant.id, leaseId, identity.userId]);
     await client.query("COMMIT");
     // Use the Drizzle result only after locking has established ownership.
     [viewer] = await db.select().from(screeningViewers).where(eq(screeningViewers.id, grant.id)) as [typeof screeningViewers.$inferSelect];
@@ -69,7 +64,7 @@ router.post("/playback", async (req, res): Promise<void> => {
     }
     await pool.query("UPDATE screening_viewers SET views=views+1,last_viewed_at=now() WHERE id=$1", [viewer.id]);
     await audit(`${viewer.name} received playback authorization. This does not confirm that the video was watched.`);
-    res.json(StartScreenroomPlaybackResponse.parse({ ...credentials, leaseId, sessionEndsAt: sessionEndsAt.toISOString() }));
+    res.json(StartScreenroomPlaybackResponse.parse({ ...credentials, leaseId }));
   } catch (err) {
     await db.delete(screeningLeases).where(eq(screeningLeases.id, leaseId));
     if (err instanceof ProviderError) { res.status(err.status).json({ error: err.message }); return; }
@@ -79,13 +74,14 @@ router.post("/playback", async (req, res): Promise<void> => {
 router.post("/heartbeat", async (req, res): Promise<void> => {
   const { leaseId } = HeartbeatScreenroomPlaybackBody.parse(req.body);
   const identity = identityOf(req);
-  if (!withinWindow(await getEvent())) { res.status(403).json({ error: "This viewing window is closed." }); return; }
+  const event = await getEvent();
+  if (!event.videoId || event.videoStatus !== "ready") { res.status(403).json({ error: "The video is no longer available." }); return; }
   const result = await pool.query(
-    `UPDATE screening_leases l SET heartbeat_at=now() FROM screening_viewers v
+    `UPDATE screening_leases l SET heartbeat_at=now(),expires_at=now()+interval '90 seconds' FROM screening_viewers v
      WHERE l.id=$1 AND l.user_id=$2 AND v.id=l.viewer_id AND v.email=$3 AND v.active=true
-     AND l.expires_at > now() AND l.heartbeat_at > now() - interval '45 seconds' RETURNING l.id`,
+     RETURNING l.id`,
     [leaseId, identity.userId, identity.email]);
-  if (!result.rowCount) { res.status(403).json({ error: "Your session expired or access was revoked. Start again if your invitation is still active." }); return; }
+  if (!result.rowCount) { res.status(403).json({ error: "Access was revoked or playback started elsewhere. You can play again while your access is active." }); return; }
   res.json(HeartbeatScreenroomPlaybackResponse.parse({ ok: true }));
 });
 export default router;

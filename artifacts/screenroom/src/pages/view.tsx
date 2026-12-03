@@ -14,7 +14,6 @@ function Player({ pb, onEnd }: { pb: Playback; onEnd: (reason: string) => void }
   hbRef.current = hb.mutateAsync;
   const endRef = useRef(onEnd);
   endRef.current = onEnd;
-  const [left, setLeft] = useState(() => new Date(pb.sessionEndsAt).getTime() - Date.now());
 
   useEffect(() => {
     const iv = setInterval(() => {
@@ -22,19 +21,14 @@ function Player({ pb, onEnd }: { pb: Playback; onEnd: (reason: string) => void }
         .then((r) => { if (!r.ok) endRef.current("Your session was ended by the server."); })
         .catch((e) => endRef.current(errMsg(e, "Your session could not be renewed.")));
     }, 15000);
-    const ms = new Date(pb.sessionEndsAt).getTime() - Date.now();
-    const to = setTimeout(() => endRef.current("Your session window has ended."), Math.max(0, ms));
-    const tick = setInterval(() => setLeft(new Date(pb.sessionEndsAt).getTime() - Date.now()), 1000);
-    return () => { clearInterval(iv); clearTimeout(to); clearInterval(tick); };
-  }, [pb.leaseId, pb.sessionEndsAt]);
+    return () => clearInterval(iv);
+  }, [pb.leaseId]);
 
   const src = `https://player.vdocipher.com/v2/?otp=${encodeURIComponent(pb.otp)}&playbackInfo=${encodeURIComponent(pb.playbackInfo)}`;
-  const mm = Math.max(0, Math.floor(left / 60000));
-  const ss = Math.max(0, Math.floor((left % 60000) / 1000));
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[hsl(345_40%_5%)]">
       <div className="flex items-center justify-between px-5 py-3 text-[hsl(38_40%_85%)]">
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em]">Session {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}</span>
+        <span className="text-sm">Video</span>
         <button onClick={() => onEnd("Playback stopped.")} className="inline-flex items-center gap-1 text-sm opacity-70 hover:opacity-100" data-testid="button-leave"><X className="h-4 w-4" />Leave</button>
       </div>
       <div className="flex flex-1 items-center justify-center px-2 pb-4">

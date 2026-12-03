@@ -32,19 +32,20 @@ Private one-time event screenings using one shared VdoCipher DRM video and a dif
 
 - Admin access requires a verified primary Clerk email matching the owner-configured admin email. Never grant admin to the first person to sign up.
 - The user accepted a single shared video with visible per-viewer watermarking instead of hidden per-viewer copies. Apply the watermark server-side in each VdoCipher OTP request; never offer an off switch or claim invisible tracing.
-- The user explicitly wants no marketing homepage: show login, then a simple Play screen. Keep the canonical path-based sign-in/sign-up callback routes; the embedded root login uses hash routing because this Clerk SDK supports path/hash, not virtual routing.
+- The user explicitly wants a plain, unbranded login, then a simple Play screen: no marketing homepage, logo, invitation text, subtitles, or social sign-in buttons in the form. Keep the canonical path-based sign-in/sign-up callback routes; the embedded root login uses hash routing because this Clerk SDK supports path/hash, not virtual routing. Hiding social buttons is a presentation choice, not a provider configuration change.
 - The four-video limit is a conservative free-trial guard, not a live subscription lookup. Never increase it or buy a plan without approval.
 - Private source files go directly to App Storage, never through a public serving route. Processing validates the source, uploads it once to VdoCipher and deletes the source on completion/failure. Unused sources expire after 24 hours and are cleaned on later upload requests.
 - Upload processing runs in-process and can be interrupted by restarts or autoscaling. Stale jobs are marked failed after two minutes without heartbeats; reserved provider uploads remain. Use a durable worker for restart-safe uploads.
-- Selecting or replacing the shared video resets access to draft and clears app viewing sessions. It never deletes old provider assets or historical viewer-ID mappings.
+- Selecting or replacing the shared video clears app viewing sessions. Active viewers can play as soon as the shared video is ready. It never deletes old provider assets or historical viewer-ID mappings.
+- Viewer access lasts until the organizer revokes it: no event schedule, countdown, fixed playback deadline, or replay cooldown. Heartbeats check active permission and the current app session, renewing session bookkeeping without imposing a viewing limit. A new playback replaces the previous app session immediately. Legacy scheduling fields are not authorization controls.
 
 ## Product
 
-An organizer manages a viewing window, up to ten email-based viewer grants, and one shared video, either uploaded here or selected by an existing VdoCipher ID. Every active invited viewer can watch that video with a unique visible name/ID annotation; individual video assignments are no longer required. Provider video-slot limits are not viewer limits. Authentication, single app sessions, and expiry remain enforced. These controls cannot guarantee instant revocation of an issued provider license or prevent every form of recording.
+An organizer manages up to ten email-based viewer grants and one shared video, either uploaded here or selected by an existing VdoCipher ID. Every active invited viewer can watch and replay that video with a unique visible name/ID annotation until access is revoked; individual video assignments are not required. Provider video-slot limits are not viewer limits. Authentication and single app sessions remain enforced, but app-imposed viewing time limits are removed. These controls cannot guarantee instant revocation of an issued provider license or prevent every form of recording.
 
 ## User preferences
 
-The user selected VdoCipher, accepted visible viewer watermarking for now, and wants only login and simple video playback for guests. This is a one-time remote event with ten viewers and a video shorter than five minutes. Preserve the no-paid-DRM constraint unless explicitly changed.
+The user selected VdoCipher, accepted visible viewer watermarking for now, and wants only a plain login and simple video playback for guests. Viewers may watch freely while their access remains active. They intend to integrate this into another domain; do not assume a destination domain or that domain setup is already done. This is a one-time remote event with ten viewers and a video shorter than five minutes. Preserve the no-paid-DRM constraint unless explicitly changed.
 
 ## Gotchas
 
