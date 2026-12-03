@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Screenroom"
+description = "Private, invitation-only event screenings with VdoCipher playback, admin-managed viewer access, and experimental per-viewer invisible watermark preparation."
+version = "1.0.0"
+id = "artifacts/screenroom"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19467
+
+[services.development]
+run = "pnpm --filter @workspace/screenroom run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/screenroom", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/screenroom/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19467"
+BASE_PATH = "/"

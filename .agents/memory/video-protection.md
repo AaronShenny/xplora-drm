@@ -1,12 +1,12 @@
 ---
-name: Video protection requirements
-description: User-selected scope and budget constraints for the private screening site.
+name: Short-clip watermark limits
+description: Why the earlier PallyCon streaming-watermark recommendation was ruled out.
 ---
 
-The user wants a one-time remote event for approximately ten viewers with a video shorter than five minutes. Supervised screening is not an option. The site needs authentication, admin video uploads, and admin-managed viewer access.
+Do not recommend DoveRunner/PallyCon's documented streaming-watermark detection workflow for this sub-five-minute event without explicit provider confirmation of a different short-content solution.
 
-The user selected established DRM through VdoCipher and a custom invisible watermark with a unique ID per viewer, not merely one ID for the video. A visible text watermark does not replace this requirement.
+**Why:** The official detection requirements checked on 2026-12-04 require five continuous minutes with two-second segments, ten minutes with four-second segments, or fifteen minutes with six-second segments. Combining shorter preprocessed sources does not satisfy that requirement. General marketing claims about screen-recording resilience obscure these practical limits.
 
-**Why:** The user explicitly selected these requirements and requested free-cost established DRM.
+**How to apply:** Before proposing any forensic-watermark provider, verify minimum recoverable clip duration and sample quality against the actual event. Do not assume that DRM availability means a usable watermark extraction service is included.
 
-**How to apply:** Preserve the free-cost constraint unless the user approves spending. Ten separately uploaded viewer copies exceed the published four-video trial allowance; do not assume a paid plan or expanded trial is approved. Treat custom invisible watermark robustness as unproven until tested through the delivery pipeline and recordings. Do not claim guaranteed prevention of copying or recording.
+Source: https://docs.doverunner.com/content-security/forensic-watermarking/detecting/watermark-detection-service

@@ -1,1 +1,1 @@
-- [Video protection requirements](video-protection.md) — one-time remote event; VdoCipher DRM and a custom invisible ID unique to each viewer.
+- [Short-clip watermark limits](video-protection.md) — PallyCon's documented streaming detector requires at least five continuous minutes; it is not a fit for this short event.
