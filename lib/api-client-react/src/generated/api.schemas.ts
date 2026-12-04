@@ -38,6 +38,8 @@ export interface EventInput {
   title: string;
   /** @maxLength 1000 */
   description: string;
+  /** @maxLength 2048 */
+  rulebookUrl?: string;
   /** @nullable */
   startsAt: string | null;
   /** @nullable */
@@ -48,6 +50,7 @@ export interface EventInput {
 
 export type Event = EventInput & ({
   id: string;
+  rulebookUrl: string;
   /** @nullable */
   videoId: string | null;
   videoStatus: string;
@@ -168,6 +171,7 @@ export interface SharedVideoSelection {
 export interface Viewing {
   title: string;
   description: string;
+  rulebookUrl: string;
   status: string;
   message: string;
   canWatch: boolean;

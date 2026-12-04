@@ -207,6 +207,7 @@ components:
       properties:
         title: { type: string, minLength: 1, maxLength: 100 }
         description: { type: string, maxLength: 1000 }
+        rulebookUrl: { type: string, maxLength: 2048 }
         startsAt: { type: [string, "null"], format: date-time }
         endsAt: { type: [string, "null"], format: date-time }
         status: { type: string, enum: [draft, open, closed] }
@@ -215,9 +216,10 @@ components:
       allOf:
         - { $ref: "#/components/schemas/EventInput" }
         - type: object
-          required: [id, videoId, videoStatus]
+          required: [id, videoId, videoStatus, rulebookUrl]
           properties:
             id: { type: string }
+            rulebookUrl: { type: string }
             videoId: { type: [string, "null"] }
             videoStatus: { type: string }
     ViewerInput:
@@ -306,10 +308,11 @@ components:
         videoId: { type: string, minLength: 1, maxLength: 200, pattern: "^[a-zA-Z0-9_-]+$" }
     Viewing:
       type: object
-      required: [title, description, status, message, canWatch, viewerName]
+      required: [title, description, rulebookUrl, status, message, canWatch, viewerName]
       properties:
         title: { type: string }
         description: { type: string }
+        rulebookUrl: { type: string }
         status: { type: string }
         message: { type: string }
         canWatch: { type: boolean }

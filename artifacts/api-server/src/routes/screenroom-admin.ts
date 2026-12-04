@@ -13,6 +13,7 @@ import { identityOf, screenroomAdmin } from "../middlewares/screenroom-auth";
 import { audit, dashboardData } from "../lib/screenroom-store";
 import { providerStatus, refreshProvider } from "../lib/vdocipher";
 import { storage, removeUpload } from "../lib/screenroom-media";
+import { normalizeRulebookUrl } from "../lib/screenroom-content";
 
 const router: IRouter = Router();
 router.use(["/admin", "/event", "/viewers", "/provider", "/uploads", "/prepare"], screenroomAdmin);
@@ -26,9 +27,16 @@ router.get("/admin", async (_req, res): Promise<void> => {
 });
 router.patch("/event", async (req, res): Promise<void> => {
   const input = UpdateScreenroomEventBody.parse(req.body);
+  let rulebookUrl: string | undefined;
+  try {
+    if (input.rulebookUrl !== undefined) rulebookUrl = normalizeRulebookUrl(input.rulebookUrl);
+  } catch (err) {
+    res.status(400).json({ error: (err as Error).message }); return;
+  }
   // Legacy scheduling fields remain in the contract for compatibility, not authorization.
   const [event] = await db.update(screeningEvents).set({
     title: input.title, description: input.description, visibleWatermark: true,
+    ...(rulebookUrl === undefined ? {} : { rulebookUrl }),
     startsAt: null, endsAt: null, status: "open",
   }).where(eq(screeningEvents.id, "event")).returning();
   if (!event) { res.status(409).json({ error: "The video changed while saving. Refresh and try again." }); return; }

@@ -17,14 +17,14 @@ router.get("/viewing", async (req, res): Promise<void> => {
   const [viewer] = await db.select().from(screeningViewers).where(eq(screeningViewers.email, identity.email));
   if (!viewer || !viewer.active) {
     res.json(GetScreenroomViewingResponse.parse({
-      title: "Private screening", description: "", viewerName: identity.name,
+      title: "Private screening", description: "", rulebookUrl: "", viewerName: identity.name,
       status: "no_access", canWatch: false, message: "This account has no active invitation. Contact the organizer.",
     })); return;
   }
   const event = await getEvent();
   const { canWatch, message } = sharedVideoAccess(event, viewer);
   res.json(GetScreenroomViewingResponse.parse({
-    title: event.title, description: event.description, viewerName: viewer.name,
+    title: event.title, description: event.description, rulebookUrl: event.rulebookUrl, viewerName: viewer.name,
     status: canWatch ? "ready" : event.status, canWatch, message,
   }));
 });

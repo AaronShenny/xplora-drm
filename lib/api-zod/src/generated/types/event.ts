@@ -9,6 +9,7 @@ import type { EventInput } from './eventInput';
 
 export type Event = EventInput & ({
   id: string;
+  rulebookUrl: string;
   /** @nullable */
   videoId: string | null;
   videoStatus: string;

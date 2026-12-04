@@ -9,6 +9,7 @@
 export interface Viewing {
   title: string;
   description: string;
+  rulebookUrl: string;
   status: string;
   message: string;
   canWatch: boolean;

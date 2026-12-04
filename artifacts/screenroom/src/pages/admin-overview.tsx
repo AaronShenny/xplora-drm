@@ -16,6 +16,7 @@ import { ago, errMsg } from "@/lib/screen";
 function EventForm({ event }: { event: Event }) {
   const [title, setTitle] = useState(event.title);
   const [description, setDescription] = useState(event.description);
+  const [rulebookUrl, setRulebookUrl] = useState(event.rulebookUrl ?? "");
   const update = useUpdateScreenroomEvent();
   const refresh = useRefreshDashboard();
   const { toast } = useToast();
@@ -23,7 +24,7 @@ function EventForm({ event }: { event: Event }) {
 
   const save = () =>
     update.mutate(
-      { data: { title: title.trim(), description, startsAt: null, endsAt: null, status: "open", visibleWatermark: true } },
+      { data: { title: title.trim(), description, rulebookUrl: rulebookUrl.trim(), startsAt: null, endsAt: null, status: "open", visibleWatermark: true } },
       { onSuccess: () => { refresh(); toast({ title: "Event saved" }); }, onError: (e) => toast({ title: "Could not save", description: errMsg(e), variant: "destructive" }) },
     );
 
@@ -34,8 +35,15 @@ function EventForm({ event }: { event: Event }) {
         <Input id="title" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} data-testid="input-event-title" />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="desc">Note for guests</Label>
+        <Label htmlFor="desc">Description</Label>
         <Textarea id="desc" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What they are about to see, in a sentence or two." data-testid="input-event-description" />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="rulebook">Rulebook link</Label>
+        <Input id="rulebook" type="url" maxLength={2048} value={rulebookUrl}
+          onChange={(e) => setRulebookUrl(e.target.value)} placeholder="Paste a Google Drive sharing link"
+          data-testid="input-rulebook-url" />
+        <p className="text-xs text-muted-foreground">Optional Google Drive or Google Docs link. Shown to invited viewers; clear this field to remove it.</p>
       </div>
       <p className="text-sm text-muted-foreground">Viewers can watch and replay whenever their access is active. Revoke access from the Viewers page.</p>
       <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">Each guest sees their own viewer ID on the video. This is always on.</p>

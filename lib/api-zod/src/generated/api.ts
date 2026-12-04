@@ -20,18 +20,22 @@ export const getScreenroomAdminResponseEventOneTitleMax = 100;
 
 export const getScreenroomAdminResponseEventOneDescriptionMax = 1000;
 
+export const getScreenroomAdminResponseEventOneRulebookUrlMax = 2048;
+
 
 
 export const GetScreenroomAdminResponse = zod.object({
   "event": zod.object({
   "title": zod.string().min(1).max(getScreenroomAdminResponseEventOneTitleMax),
   "description": zod.string().max(getScreenroomAdminResponseEventOneDescriptionMax),
+  "rulebookUrl": zod.string().max(getScreenroomAdminResponseEventOneRulebookUrlMax),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
   "status": zod.enum(['draft', 'open', 'closed']),
   "visibleWatermark": zod.boolean()
 }).and(zod.object({
   "id": zod.string(),
+  "rulebookUrl": zod.string(),
   "videoId": zod.string().nullable(),
   "videoStatus": zod.string()
 })),
@@ -75,11 +79,14 @@ export const updateScreenroomEventBodyTitleMax = 100;
 
 export const updateScreenroomEventBodyDescriptionMax = 1000;
 
+export const updateScreenroomEventBodyRulebookUrlMax = 2048;
+
 
 
 export const UpdateScreenroomEventBody = zod.object({
   "title": zod.string().min(1).max(updateScreenroomEventBodyTitleMax),
   "description": zod.string().max(updateScreenroomEventBodyDescriptionMax),
+  "rulebookUrl": zod.string().max(updateScreenroomEventBodyRulebookUrlMax).optional(),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
   "status": zod.enum(['draft', 'open', 'closed']),
@@ -90,17 +97,21 @@ export const updateScreenroomEventResponseOneTitleMax = 100;
 
 export const updateScreenroomEventResponseOneDescriptionMax = 1000;
 
+export const updateScreenroomEventResponseOneRulebookUrlMax = 2048;
+
 
 
 export const UpdateScreenroomEventResponse = zod.object({
   "title": zod.string().min(1).max(updateScreenroomEventResponseOneTitleMax),
   "description": zod.string().max(updateScreenroomEventResponseOneDescriptionMax),
+  "rulebookUrl": zod.string().max(updateScreenroomEventResponseOneRulebookUrlMax),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
   "status": zod.enum(['draft', 'open', 'closed']),
   "visibleWatermark": zod.boolean()
 }).and(zod.object({
   "id": zod.string(),
+  "rulebookUrl": zod.string(),
   "videoId": zod.string().nullable(),
   "videoStatus": zod.string()
 }))
@@ -198,17 +209,21 @@ export const selectScreenroomVideoResponseOneTitleMax = 100;
 
 export const selectScreenroomVideoResponseOneDescriptionMax = 1000;
 
+export const selectScreenroomVideoResponseOneRulebookUrlMax = 2048;
+
 
 
 export const SelectScreenroomVideoResponse = zod.object({
   "title": zod.string().min(1).max(selectScreenroomVideoResponseOneTitleMax),
   "description": zod.string().max(selectScreenroomVideoResponseOneDescriptionMax),
+  "rulebookUrl": zod.string().max(selectScreenroomVideoResponseOneRulebookUrlMax),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
   "status": zod.enum(['draft', 'open', 'closed']),
   "visibleWatermark": zod.boolean()
 }).and(zod.object({
   "id": zod.string(),
+  "rulebookUrl": zod.string(),
   "videoId": zod.string().nullable(),
   "videoStatus": zod.string()
 }))
@@ -234,6 +249,7 @@ export const UploadScreenroomVideoResponse = zod.object({
 export const GetScreenroomViewingResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
+  "rulebookUrl": zod.string(),
   "status": zod.string(),
   "message": zod.string(),
   "canWatch": zod.boolean(),

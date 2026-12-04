@@ -5,6 +5,7 @@ export const screeningEvents = pgTable("screening_events", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull().default(""),
+  rulebookUrl: text("rulebook_url").notNull().default(""),
   startsAt: timestamp("starts_at", { withTimezone: true }),
   endsAt: timestamp("ends_at", { withTimezone: true }),
   status: text("status").notNull().default("draft"),

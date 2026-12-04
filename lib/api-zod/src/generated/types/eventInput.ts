@@ -15,6 +15,8 @@ export interface EventInput {
   title: string;
   /** @maxLength 1000 */
   description: string;
+  /** @maxLength 2048 */
+  rulebookUrl?: string;
   /** @nullable */
   startsAt: Date | null;
   /** @nullable */
