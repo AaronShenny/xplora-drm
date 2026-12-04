@@ -13,4 +13,7 @@ export const UploadInputContentType = {
   'video/mp4': 'video/mp4',
   'video/quicktime': 'video/quicktime',
   'video/webm': 'video/webm',
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/webp': 'image/webp',
 } as const;

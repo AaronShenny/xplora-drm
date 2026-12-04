@@ -26,4 +26,4 @@ SCREENROOM_ADMIN_EMAIL = "splen_xplora@rajagiri.edu"
 
 [nix]
 channel = "stable-25_05"
-packages = ["ffmpeg"]
+packages = ["ffmpeg", "tesseract"]

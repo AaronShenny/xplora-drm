@@ -133,6 +133,9 @@ export const UploadInputContentType = {
   'video/mp4': 'video/mp4',
   'video/quicktime': 'video/quicktime',
   'video/webm': 'video/webm',
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/webp': 'image/webp',
 } as const;
 
 export interface UploadInput {
@@ -176,6 +179,39 @@ export interface Viewing {
   message: string;
   canWatch: boolean;
   viewerName: string;
+}
+
+export interface VerificationInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  uploadId?: string;
+  /** @pattern ^[a-fA-F0-9]{16}$ */
+  watermarkId?: string;
+}
+
+export interface VerificationMatch {
+  watermarkId: string;
+  viewerName: string;
+  active: boolean;
+}
+
+export type VerificationResultStatus = typeof VerificationResultStatus[keyof typeof VerificationResultStatus];
+
+
+export const VerificationResultStatus = {
+  matched: 'matched',
+  multiple: 'multiple',
+  no_match: 'no_match',
+  no_id: 'no_id',
+} as const;
+
+export interface VerificationResult {
+  status: VerificationResultStatus;
+  detectedIds: string[];
+  matches: VerificationMatch[];
+  warning: string;
 }
 
 export interface PlaybackInput {

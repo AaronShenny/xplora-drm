@@ -42,6 +42,7 @@ export const screeningUploads = pgTable("screening_uploads", {
   objectPath: text("object_path").notNull(),
   size: integer("size").notNull(),
   status: text("status").notNull().default("uploaded"),
+  purpose: text("purpose").notNull().default("video"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 export const screeningJobs = pgTable("screening_jobs", {

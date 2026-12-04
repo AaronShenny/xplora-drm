@@ -178,6 +178,20 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ExtractionResult" }
+  /screenroom/verification:
+    post:
+      operationId: verifyScreenroomScreenshot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VerificationInput" }
+      responses:
+        "200":
+          description: Visible watermark lookup, not proof of who captured an image
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationResult" }
   /healthz:
     get:
       operationId: healthCheck
@@ -289,7 +303,7 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 200 }
         size: { type: integer, minimum: 1, maximum: 104857600 }
-        contentType: { type: string, enum: [video/mp4, video/quicktime, video/webm] }
+        contentType: { type: string, enum: [video/mp4, video/quicktime, video/webm, image/png, image/jpeg, image/webp] }
     UploadTicket:
       type: object
       required: [id, uploadURL]
@@ -317,6 +331,26 @@ components:
         message: { type: string }
         canWatch: { type: boolean }
         viewerName: { type: string }
+    VerificationInput:
+      type: object
+      properties:
+        uploadId: { type: string, minLength: 1, maxLength: 200 }
+        watermarkId: { type: string, pattern: "^[a-fA-F0-9]{16}$" }
+    VerificationMatch:
+      type: object
+      required: [watermarkId, viewerName, active]
+      properties:
+        watermarkId: { type: string }
+        viewerName: { type: string }
+        active: { type: boolean }
+    VerificationResult:
+      type: object
+      required: [status, detectedIds, matches, warning]
+      properties:
+        status: { type: string, enum: [matched, multiple, no_match, no_id] }
+        detectedIds: { type: array, items: { type: string } }
+        matches: { type: array, items: { $ref: "#/components/schemas/VerificationMatch" } }
+        warning: { type: string }
     PlaybackInput:
       type: object
       required: [consent]

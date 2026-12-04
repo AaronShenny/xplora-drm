@@ -66,7 +66,7 @@ router.post("/video", async (req, res): Promise<void> => {
       await client.query("ROLLBACK"); res.status(409).json({ error: "The four-video trial safety limit is reached. Select an existing video instead. This is a video limit, not a viewer limit." }); return;
     }
     const claimed = await client.query(
-      "UPDATE screening_uploads SET status='processing' WHERE id=$1 AND owner_id=$2 AND status='reserved' AND created_at > now() - interval '24 hours' RETURNING id",
+      "UPDATE screening_uploads SET status='processing' WHERE id=$1 AND owner_id=$2 AND purpose='video' AND status='reserved' AND created_at > now() - interval '24 hours' RETURNING id",
       [uploadId, identity.userId],
     );
     if (!claimed.rowCount) {

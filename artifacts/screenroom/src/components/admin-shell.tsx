@@ -2,7 +2,7 @@ import { type ReactNode } from "react";
 import { Link, useLocation, Redirect } from "wouter";
 import { useClerk, Show } from "@clerk/react";
 import { useGetScreenroomIdentity, getGetScreenroomIdentityQueryKey } from "@workspace/api-client-react";
-import { LayoutDashboard, Users, Film, ScrollText, LogOut, Lock } from "lucide-react";
+import { LayoutDashboard, Users, Film, ScrollText, ShieldCheck, LogOut, Lock } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { Skeleton } from "@/components/ui/skeleton";
 import { basePath, errMsg } from "@/lib/screen";
@@ -13,6 +13,7 @@ const NAV = [
   { href: "/admin/viewers", label: "Viewers", icon: Users },
   { href: "/admin/videos", label: "Video", icon: Film },
   { href: "/admin/activity", label: "Activity", icon: ScrollText },
+  { href: "/admin/verification", label: "Verification", icon: ShieldCheck },
 ];
 
 export function SignOutButton({ className }: { className?: string }) {

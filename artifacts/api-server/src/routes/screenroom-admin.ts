@@ -89,6 +89,10 @@ router.post("/provider", async (_req, res): Promise<void> => {
 router.post("/uploads", async (req, res): Promise<void> => {
   const input = RequestScreenroomUploadBody.parse(req.body);
   const identity = identityOf(req);
+  const purpose = input.contentType.startsWith("image/") ? "screenshot" : "video";
+  if (purpose === "screenshot" && input.size > 10485760) {
+    res.status(413).json({ error: "Screenshots must be 10 MB or smaller." }); return;
+  }
   // Bound unused tickets as well as media size.
   const pending = await db.select().from(screeningUploads).where(eq(screeningUploads.ownerId, identity.userId));
   const recent = pending.filter((upload) => Date.now() - upload.createdAt.getTime() < 86400000);
@@ -99,7 +103,7 @@ router.post("/uploads", async (req, res): Promise<void> => {
   const uploadURL = await storage.getObjectEntityUploadURL();
   const objectPath = storage.normalizeObjectEntityPath(uploadURL);
   const id = randomUUID();
-  await db.insert(screeningUploads).values({ id, objectPath, ownerId: identity.userId, size: input.size, status: "reserved" });
+  await db.insert(screeningUploads).values({ id, objectPath, ownerId: identity.userId, size: input.size, status: "reserved", purpose });
   // Object bytes stay private: no download/serving route is exposed.
   res.json(RequestScreenroomUploadResponse.parse({ id, uploadURL }));
 });

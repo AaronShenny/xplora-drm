@@ -186,7 +186,7 @@ export const requestScreenroomUploadBodySizeMax = 104857600;
 export const RequestScreenroomUploadBody = zod.object({
   "name": zod.string().min(1).max(requestScreenroomUploadBodyNameMax),
   "size": zod.int().min(1).max(requestScreenroomUploadBodySizeMax),
-  "contentType": zod.enum(['video/mp4', 'video/quicktime', 'video/webm'])
+  "contentType": zod.enum(['video/mp4', 'video/quicktime', 'video/webm', 'image/png', 'image/jpeg', 'image/webp'])
 })
 
 export const RequestScreenroomUploadResponse = zod.object({
@@ -286,6 +286,28 @@ export const ExtractScreenroomWatermarkResponse = zod.object({
   "candidateId": zod.string(),
   "matchedViewerName": zod.string().nullable(),
   "confidence": zod.number(),
+  "warning": zod.string()
+})
+
+
+export const verifyScreenroomScreenshotBodyUploadIdMax = 200;
+
+export const verifyScreenroomScreenshotBodyWatermarkIdRegExp = new RegExp('^[a-fA-F0-9]{16}$');
+
+
+export const VerifyScreenroomScreenshotBody = zod.object({
+  "uploadId": zod.string().min(1).max(verifyScreenroomScreenshotBodyUploadIdMax).optional(),
+  "watermarkId": zod.string().regex(verifyScreenroomScreenshotBodyWatermarkIdRegExp).optional()
+})
+
+export const VerifyScreenroomScreenshotResponse = zod.object({
+  "status": zod.enum(['matched', 'multiple', 'no_match', 'no_id']),
+  "detectedIds": zod.array(zod.string()),
+  "matches": zod.array(zod.object({
+  "watermarkId": zod.string(),
+  "viewerName": zod.string(),
+  "active": zod.boolean()
+})),
   "warning": zod.string()
 })
 

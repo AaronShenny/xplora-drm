@@ -1,2 +1,3 @@
 - [Short-clip watermark limits](video-protection.md) — PallyCon's documented streaming detector requires at least five continuous minutes; it is not a fit for this short event.
 - [Private storage access](private-storage-access.md) — browser uploads can work while server reads fail on Google project detection; use server-only signed access.
+- [Screenshot attribution](screenshot-attribution.md) — OCR can misread valid hex characters; never guess a viewer from a near match or treat a visible ID as proof of a capturer.

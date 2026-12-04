@@ -18,7 +18,7 @@ Private one-time event screenings using one shared VdoCipher DRM video and a dif
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Build: esbuild (ESM output)
 
 ## Where things live
 
@@ -45,7 +45,7 @@ An organizer manages up to ten email-based viewer grants and one shared video, e
 
 ## User preferences
 
-The user selected VdoCipher, accepted visible viewer watermarking for now, and wants only a plain login and simple video playback for guests. Viewers may watch freely while their access remains active. They intend to integrate this into another domain; do not assume a destination domain or that domain setup is already done. This is a one-time remote event with ten viewers and a video shorter than five minutes. Preserve the no-paid-DRM constraint unless explicitly changed.
+The user selected VdoCipher, accepted visible viewer watermarking for now, and wants only a plain login and simple video playback for guests. Viewers may watch freely while their access remains active. They intend to integrate at `https://extapano.tech/xplora/video` in another existing Replit Autoscale project; that project's chat will handle the integration after cloning. Do not change this project's domain settings or overwrite the other website. This is a one-time remote event with ten viewers and a video shorter than five minutes. Preserve the no-paid-DRM constraint unless explicitly changed.
 
 ## Gotchas
 
@@ -58,3 +58,4 @@ The user selected VdoCipher, accepted visible viewer watermarking for now, and w
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- See `DEPLOYMENT.md` for the integration handoff, production-auth behavior, screenshot-verification limits, dependencies and destination checks.

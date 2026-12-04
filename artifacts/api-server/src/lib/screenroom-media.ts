@@ -13,19 +13,23 @@ import { audit } from "./screenroom-store";
 import { logger } from "./logger";
 
 export const storage = new ObjectStorageService();
-export async function downloadPrivateUpload(id: string, ownerId: string, target: string) {
+export async function downloadPrivateUpload(id: string, ownerId: string, target: string, options: {
+  purpose?: "video" | "screenshot"; maxBytes?: number;
+} = {}) {
   const [upload] = await db.select().from(screeningUploads).where(and(
     eq(screeningUploads.id, id), eq(screeningUploads.ownerId, ownerId),
   ));
-  if (!upload || Date.now() - upload.createdAt.getTime() > 86400000) throw new Error("Upload not found or expired. Upload the video again.");
+  if (!upload || upload.purpose !== (options.purpose ?? "video") || Date.now() - upload.createdAt.getTime() > 86400000) {
+    throw new Error("Upload not found, expired, or reserved for a different purpose.");
+  }
   const response = await fetch(await storage.getObjectEntitySignedURL(upload.objectPath, "GET"), {
     signal: AbortSignal.timeout(180000), redirect: "error",
   });
   if (!response.ok || !response.body) throw new Error("Private source could not be downloaded.");
   const size = Number(response.headers.get("content-length"));
-  if (!Number.isFinite(size) || size > 104857600 || size !== upload.size) {
+  if (!Number.isFinite(size) || size > (options.maxBytes ?? 104857600) || size !== upload.size) {
     await response.body.cancel();
-    throw new Error("Uploaded file size does not match the declared size or exceeds 100 MB.");
+    throw new Error("Uploaded file size does not match its declaration or exceeds the allowed limit.");
   }
   let received = 0;
   const bounded = new Transform({

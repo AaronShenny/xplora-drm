@@ -16,6 +16,7 @@ import AdminOverview from "@/pages/admin-overview";
 import AdminViewers from "@/pages/admin-viewers";
 import AdminVideos from "@/pages/admin-videos";
 import AdminActivity from "@/pages/admin-activity";
+import AdminVerification from "@/pages/admin-verification";
 import ViewPage from "@/pages/view";
 
 const queryClient = new QueryClient();
@@ -147,6 +148,7 @@ const AOverview = admin(AdminOverview);
 const AViewers = admin(AdminViewers);
 const AVideos = admin(AdminVideos);
 const AActivity = admin(AdminActivity);
+const AVerification = admin(AdminVerification);
 
 function ClerkProviderWithRoutes() {
   const [, setLocation] = useLocation();
@@ -177,6 +179,7 @@ function ClerkProviderWithRoutes() {
               <Route path="/admin/viewers" component={AViewers} />
               <Route path="/admin/videos" component={AVideos} />
               <Route path="/admin/activity" component={AActivity} />
+              <Route path="/admin/verification" component={AVerification} />
               <Route path="/view" component={ViewPage} />
               <Route component={NotFound} />
             </Switch>

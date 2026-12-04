@@ -1,7 +1,7 @@
 kind = "web"
 previewPath = "/"
 title = "Screenroom"
-description = "Private, invitation-only event screenings with VdoCipher playback, admin-managed viewer access, and experimental per-viewer invisible watermark preparation."
+description = "Private video viewing with VdoCipher DRM, per-viewer visible watermarks, admin-managed access, and screenshot ID lookup."
 version = "1.0.0"
 id = "artifacts/screenroom"
 router = "path"
